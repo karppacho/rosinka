@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#75c5ca">
+  <title>Росинка · Цветочная усадьба</title>
+  <meta name="description" content="Выращивайте цветы и деревья, собирайте букеты для соседей и верните в усадьбу Праздник фонариков.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Росинка · Цветочная усадьба">
+  <meta property="og:description" content="Выращивайте цветы и деревья, собирайте букеты для соседей и верните в усадьбу Праздник фонариков.">
+  <meta property="og:url" content="https://karppacho.github.io/rosinka/">
+  <meta property="og:image" content="https://karppacho.github.io/rosinka/preview.jpg">
+  <link rel="icon" href="assets/ui/home.webp">
+  <link rel="stylesheet" href="style.css?v=fc3ae5aa17">
+  <link rel="stylesheet" href="panels.css?v=d653603bc6">
+  <link rel="stylesheet" href="manor.css?v=ea481b0621">
+  <link rel="stylesheet" href="post.css?v=66d0cb2556">
+  <link rel="stylesheet" href="puzzle.css?v=e3a110788b">
+  <link rel="stylesheet" href="workshop.css?v=238948fceb">
+</head>
+<body>
+  <main id="game" aria-label="Цветочная усадьба Росинка">
+    <div id="petals" aria-hidden="true"></div>
+    <div id="scene">
+      <section id="house" aria-label="Этажи усадьбы"></section>
+      <button id="tree-0" class="orchard" data-action="tree" data-id="0"></button>
+      <button id="tree-1" class="orchard" data-action="tree" data-id="1"></button>
+      <button id="cat" data-action="pet" aria-label="Погладить котёнка Рыжика" title="Погладить Рыжика">
+        <img src="assets/scene/cat.webp" alt="">
+      </button>
+    </div>
+    <button id="butterfly" data-action="catch" aria-label="Поймать бабочку" title="Поймать бабочку">
+      <img src="assets/ui/butterfly.webp" alt="">
+    </button>
+    <header>
+      <button class="profile ivory" data-open="profile" aria-label="Моя усадьба и уровень">
+        <span class="portrait"><img src="assets/ui/hero.webp" alt=""></span>
+        <span class="level"><img src="assets/ui/star.webp" alt="Уровень"><b id="level"></b></span>
+        <span class="name">Усадьба «Росинка»</span>
+        <span class="xp"><i></i><b id="xp"></b></span>
+      </button>
+      <div class="wallet">
+        <button data-open="coins" class="currency ivory" title="Как получить монеты">
+          <img src="assets/ui/coin.webp" alt="Монеты"><span id="coins"></span><i class="plus"></i>
+        </button>
+        <button data-open="gems" class="currency ivory" title="Как получить кристаллы">
+          <img src="assets/ui/gem.webp" alt="Кристаллы"><span id="gems"></span><i class="plus"></i>
+        </button>
+        <button data-open="settings" class="settings" title="Настройки"><img src="assets/ui/settings.webp" alt="Настройки"></button>
+      </div>
+    </header>
+    <nav class="rail left" aria-label="Дела усадьбы">
+      <button data-open="tasks"><img src="assets/ui/tasks.webp" alt=""><b hidden></b><span>Задания</span></button>
+      <button data-open="guests"><img src="assets/ui/guests.webp" alt=""><b hidden></b><span>Гости</span></button>
+      <button data-open="seedShop"><img src="assets/ui/seeds.webp" alt=""><span>Семена</span></button>
+      <button data-open="journal"><img src="assets/ui/journal.webp" alt=""><b hidden></b><span>Дневник</span></button>
+      <button data-open="puzzle"><img src="assets/ui/craft-can.webp" alt=""><span>Лавка</span></button>
+    </nav>
+    <aside id="guide" hidden>
+      <button id="lesson" data-action="guide" aria-live="polite"></button>
+      <button data-action="skipGuide" title="Пропустить обучение" aria-label="Пропустить обучение">×</button>
+    </aside>
+    <button id="chapterHint" data-open="journal" hidden></button>
+    <nav class="rail right" aria-label="Коллекции усадьбы">
+      <button data-open="workshop"><img src="assets/ui/craft-basket.webp" alt=""><b hidden></b><span>Мастерская</span></button>
+      <button data-open="decor"><img src="assets/ui/decor.webp" alt=""><span>Декор</span></button>
+      <button data-open="stock"><img src="assets/ui/crate.webp" alt=""><span>Склад</span></button>
+      <button data-open="album"><img src="assets/ui/album.webp" alt=""><b hidden></b><span>Альбом</span></button>
+    </nav>
+    <footer>
+      <button class="action blue" id="water" data-action="water"><img src="assets/ui/water.webp" alt=""><span>Полить</span></button>
+      <button class="action green" id="harvest" data-action="main"></button>
+      <button class="action gold" id="build" data-open="build"><img src="assets/ui/build.webp" alt=""><span>Строить</span></button>
+    </footer>
+  </main>
+  <dialog id="opening" aria-labelledby="storyTitle">
+    <article>
+      <div class="picture"><img alt="" id="memory"><span id="part"></span></div>
+      <div class="storyText">
+        <h1 id="storyTitle"></h1>
+        <p id="storyLine"></p>
+        <button class="action" data-action="nextStory" autofocus><span></span></button>
+        <button data-action="skipStory">Пропустить историю</button>
+      </div>
+    </article>
+  </dialog>
+  <dialog id="dialog" aria-labelledby="heading">
+    <div class="pane">
+      <div class="panel-top"><span id="emblem"></span><h1 id="heading"></h1><button data-action="close" class="close" aria-label="Закрыть"></button></div>
+      <div id="content"></div>
+    </div>
+  </dialog>
+  <div id="effects" aria-hidden="true"></div>
+  <div id="notice" role="status" hidden></div>
+  <noscript>Для игры включите JavaScript в браузере.</noscript>
+  <script src="engine.js?v=a0e4ae3e71"></script>
+  <script src="sound.js?v=3cefb4edff"></script>
+  <script src="panels.js?v=c62e82f1b3"></script>
+  <script src="manor.js?v=96afaf6022"></script>
+  <script src="post.js?v=f736453d53"></script>
+  <script src="puzzle.js?v=8cad0f5760"></script>
+  <script src="workshop.js?v=f9fb26ac4b"></script>
+  <script src="game.js?v=74c2e58081"></script>
+</body>
+</html>

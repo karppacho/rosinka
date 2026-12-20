@@ -1,0 +1,306 @@
+/* Пролог */
+#opening {
+  width: min(94vw, 55em);
+  max-width: none;
+  font-size: clamp(15px,2.1dvh,21px);
+  text-align: center;
+  background: #fff4d2;
+  color: #66391d;
+  border: .22em solid #925128;
+  border-radius: 1.7em;
+  box-shadow: 0 0 0 .16em #ffe3a2,0 .6em 3em #261408a6;
+}
+#opening[open] { animation: popup .32s ease-out }
+#opening::backdrop {
+  background: radial-gradient(ellipse at 50% 40%,#305b4b96,#062e3bdb);
+  backdrop-filter: blur(13px);
+}
+#opening article {
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 1.48em;
+  background: linear-gradient(165deg,#fff1ce,#fffbed 62%,#ffe8b3);
+  box-shadow: inset 0 0 0 .22em #ffcd75;
+}
+.picture { position: relative; overflow: hidden; border-bottom: .23em solid #dd9c46 }
+#memory { display: block; width: 100%; aspect-ratio: 3; object-fit: cover; max-height: 45dvh }
+#part {
+  position: absolute;
+  left: 50%;
+  bottom: .75em;
+  transform: translateX(-50%);
+  color: #fff3cc;
+  background: #104c47ed;
+  border: .12em solid #fed888;
+  box-shadow: 0 .2em .5em #240e0b59;
+  text-shadow: 0 2px 3px #003d32;
+  padding: .5em 1.35em;
+  border-radius: 2em;
+  font-size: .75em;
+  font-weight: 1000;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.storyText { padding: 1.25em 2em .75em }
+#storyTitle { font: 800 2.03em/1.1 Georgia,serif; color: #814411; text-wrap: balance }
+#storyLine { font-size: 1.04em; font-weight: 720; line-height: 1.46; max-width: 37em; margin: .72em auto 1em; text-wrap: pretty }
+#opening .action { font-size: 1.13em; padding-inline: 1.55em; margin: .35em }
+#opening [data-action=skipStory] { display: block; margin: .62em auto 0; padding: .6em; color: #875128; font-size: .84em }
+#opening [data-action=skipStory]:hover { text-decoration: underline }
+@media (max-aspect-ratio: 4/5) {
+  #opening { font-size: clamp(14px,4.35vw,22px); width: min(92vw,26em) }
+  #memory { aspect-ratio: 1.64; object-position: 45% }
+  #opening[data-step="1"] #memory { object-position: 57% }
+  #storyTitle { font-size: 1.75em }
+  .storyText { padding: 1.15em 1.15em .55em }
+  #storyLine { font-size: .98em }
+  #part { font-size: .66em }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #opening { width: 94vw; font-size: clamp(12px,3.8dvh,17px) }
+  #opening article { display: grid; grid-template-columns: 39% 61% }
+  #memory { height: 100%; max-height: none; position: absolute; inset: 0 }
+  .picture { border: none }
+  #storyTitle { font-size: 1.65em }
+  .storyText { padding: 1em 1.5em .4em }
+}
+
+/* Усадьба, окна и палисадник */
+#scene { inset: 15% 16.7% 18%; align-items: end }
+#house { pointer-events: none; transform: none; z-index: 1 }
+#house button, #scene .orchard { pointer-events: auto }
+#house::before { bottom: -3cqw }
+#house .room { z-index: 1 }
+#door {
+  position: absolute; left: 41%; width: 18%; bottom: 2.5cqw;
+  height: 22cqw; display: flex; justify-content: center; align-items: flex-end;
+  z-index: 2; border-radius: 50% 50% 0 0;
+}
+#door span, #mailbox span, .treeLabel, .parlor button span {
+  color: #fff9dc;
+  font-weight: 950;
+  background: linear-gradient(#169e8f,#087368);
+  text-shadow: 0 .08em #005642;
+  border-radius: 1.6em;
+  padding: .19em .85em .26em;
+  border: .12em solid #ffde8c;
+  box-shadow: 0 .1em .08em .06em #7d411b, 0 .27em .3em #30150870;
+  white-space: nowrap;
+}
+#door span { font-size: clamp(10px,2.25cqw,21px) }
+#door:hover { box-shadow: inset 0 0 3cqw #fff296a6 }
+#house #cat { width: 13%; bottom: -4cqw; right: 27%; z-index: 2 }
+#mailbox {
+  position: absolute; width: 11%; left: 30%; bottom: -3.7cqw; z-index: 3;
+  display: grid; justify-items: center; transform-origin: 50% 90%;
+}
+#mailbox img { width: 100%; filter: drop-shadow(0 .3em .16em #44300061) }
+#mailbox span { position: absolute; bottom: -.37em; font-size: clamp(10px,1.8cqw,17px); padding: .18em .55em }
+#mailbox:hover { transform: scale(1.05) rotate(-3deg) }
+#mailbox.new img { animation: mail 4s ease-in-out infinite; transform-origin: 50% 92% }
+@keyframes mail { 80%,100% { rotate: 0deg } 85% { rotate: -7deg } 90% { rotate: 6deg } 95% { rotate: -3deg } }
+.windowBox {
+  position: absolute;
+  z-index: 2;
+  width: 14.5%;
+  bottom: 6.05cqw;
+  height: 13.65cqw;
+  translate: -50% 0;
+  display: grid;
+  place-items: end center;
+}
+.windowBox > img { position: relative; width: 94%; filter: drop-shadow(0 .3cqw .15cqw #6d370c66) }
+/* Передний бортик box.webp начинается на высоте 54 из 136 пикселей. */
+.windowBox > span {
+  position: absolute; z-index: 1;
+  inset: 0 -2% 27.3%;
+  overflow: hidden;
+  border-radius: 0 0 18% 18%;
+}
+.windowBox span img {
+  position: absolute; width: 65%; left: 3%; top: 100%;
+  translate: 0 -65%; transform-origin: 50% 65%; rotate: -12deg;
+  clip-path: inset(0 0 34%);
+}
+.windowBox span img:nth-child(2) { left: 32%; rotate: 12deg }
+.windowBox span img:nth-child(3) { left: 10%; width: 80%; rotate: none }
+.windowBox:hover, #door:hover span { filter: drop-shadow(0 0 .6cqw #ffff8a); transform: translateY(-4%) }
+#lights { display: none; position: absolute; width: 100%; top: 13.9cqw; pointer-events: none; z-index: 3 }
+#lights i { width: 8%; translate: -50%; position: absolute; transform-origin: 50% 0; animation: sway 4.5s ease-in-out infinite alternate }
+#lights img { width: 100%; filter: drop-shadow(0 0 1.1cqw #ffb911) drop-shadow(0 0 .55cqw #ffe954) }
+@keyframes sway { from { rotate:-8deg } to { rotate:8deg } }
+.festival #lights { display: block }
+.festival::before { content:""; position: absolute; inset: 0; background: linear-gradient(#2b1d77aa,#f0636c38 55%,#5f21623d); pointer-events:none }
+.festival #petals i { width: .56em; height: .56em; background: #fff6bf; border-radius: 50%; box-shadow: 0 0 .7em .12em #ffcc00 }
+.festival .slice { filter: sepia(.17) saturate(1.25) }
+
+#scene .orchard {
+  position: absolute; bottom: -4.8cqh; width: min(26cqw,36cqh); aspect-ratio: 1;
+  display: grid; justify-items: center; align-items: end; transform-origin: 50% 90%;
+  z-index: 2; pointer-events: none;
+}
+#tree-0 { right: 93% }
+#tree-1 { left: 93% }
+#scene .orchard > img {
+  width: 100%; pointer-events: auto; filter: drop-shadow(.2em .28em .18em #3d371052);
+  transform-origin: 50% 95%; transition: transform .24s;
+}
+#scene .orchard::before {
+  content: ""; position: absolute; bottom: 0; width: 96%; height: 18%; left: 5%;
+  background: radial-gradient(ellipse,#453514ad 3%,#384d127a 38%,transparent 72%);
+}
+#scene .orchard:not([data-stage=plot])::after {
+  content: ""; position: absolute; width: 102%; height: 26%; bottom: 1%; left: 8%;
+  background: radial-gradient(ellipse,#37561766,transparent 71%); z-index: -1; rotate: -4deg;
+}
+#scene .orchard[data-stage=plot] { height: auto; aspect-ratio: 1.4; width: min(19cqw,24cqh) }
+#scene .orchard[data-stage=sapling] img { width: 79% }
+.orchard .plus {
+  pointer-events: auto;
+  width: 27%; position: absolute; bottom: 49%; border: .14em solid #fffdba;
+  box-shadow: 0 .15em .17em #4a2d0b85, inset 0 -.16em .1em #479609;
+  animation: float 3s ease-in-out infinite;
+}
+.orchard.locked .treeLabel { background: linear-gradient(#b6783a,#894919); text-shadow: 0 .1em #743814 }
+.plot-lock {
+  position: absolute; bottom: 45%; width: 21%; aspect-ratio: 1.2; border-radius: 20%;
+  background: linear-gradient(#ffeb82,#ffaf20); border: .13em solid #944511;
+  box-shadow: inset 0 .16em #ffffbb, 0 .14em .22em #52260988;
+  pointer-events: auto;
+}
+.plot-lock::before {
+  content: ""; position: absolute; bottom: 100%; left: 13%; width: 74%; height: 75%;
+  border: .22em solid #fff4bc; border-bottom: none; border-radius: 1em 1em 0 0;
+  filter: drop-shadow(0 0 .08em #844010);
+}
+.plot-lock::after { content: ""; position: absolute; inset: 28% 41% 22%; border-radius: 50%; background: #8c4311 }
+.treeLabel {
+  position: absolute; bottom: -10%; font-size: clamp(10px,1.2em,20px); pointer-events: auto;
+  border-width: .1em; padding-inline: .62em;
+}
+#scene .orchard:not([data-stage=plot],.wet,.ready) .treeLabel { background: linear-gradient(#28bbeb,#0c88cc); text-shadow: 0 .1em #0d5990 }
+#scene .orchard.ready .treeLabel { background: linear-gradient(#95d615,#559a07); text-shadow: 0 .1em #337207 }
+@media (hover:hover) { #scene .orchard:hover > img { transform: scale(1.05) rotate(-1deg) } }
+#butterfly { left: var(--bx, 16%); top: var(--by, 23%) }
+.rail { top: 44% }
+.rail.left { gap: .75em }
+@media (aspect-ratio > 1/1) {
+  .rail.left { top: 44.5%; font-size: min(.86em,1.46dvh) }
+}
+
+/* Подсказка остаётся над крышей, пока игрок повторяет действия. */
+#guide, #chapterHint {
+  position: absolute;
+  top: max(2.4dvh, env(safe-area-inset-top));
+  left: 50%; translate: -50% 0;
+  font-size: clamp(12px, 1.65dvh, 18px);
+  width: min(34vw,30em);
+  background: linear-gradient(#fffdf1,#ffecbe);
+  border: .16em solid #a8581e;
+  border-radius: 1.35em;
+  box-shadow: inset 0 0 .2em .06em white,0 0 0 .13em #fff0b0,0 .25em .6em #60330754;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 4;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+#lesson { padding: .6em .2em .62em .96em; flex: 1; text-align: left; line-height: 1.17 }
+#lesson b { color: #0c7461; display: block; font-size: 1.08em; font-weight: 1000; margin-bottom: .14em }
+#guide [data-action=skipGuide] { padding: .42em; color: #a85320; font-size: 1.55em; line-height: 1; align-self: stretch }
+#chapterHint { top: max(3.8dvh, env(safe-area-inset-top)); width: max-content; max-width: 35vw; padding: .56em 1em; font-weight: 900; gap: .55em }
+#chapterHint b { color: #007b64; white-space: nowrap }
+#chapterHint img { width: 1.65em; height: 1.65em }
+.guided { animation: guided 1.4s ease-in-out infinite }
+@keyframes guided {
+  0%,100% { filter: drop-shadow(0 0 .18em #ffff90) }
+  50% { filter: brightness(1.08) drop-shadow(0 0 .45em #fff) drop-shadow(0 0 .5em #f7af00) }
+}
+@media (max-aspect-ratio: 4/3) {
+  #scene { inset: 21% 15% 21% }
+  .rail { top: 41% }
+  #guide { width: 35vw; }
+  #chapterHint { max-width: 34vw }
+}
+@media (max-aspect-ratio: 1/1) {
+  #scene, #scene:has(#floor-2) { inset: 27% 9% 25% }
+  #scene .orchard, #scene .orchard[data-stage=plot] { width: min(19.5cqw,28cqh); bottom: -14cqh }
+  #tree-0 { right: 91% }
+  #tree-1 { left: 91% }
+  #guide, #chapterHint { top: 21%; width: max-content; max-width: 88vw; font-size: clamp(12px,1.6dvh,18px) }
+  #guide { top: 20% }
+  #guide #lesson b { margin-bottom: .18em }
+  .rail { top: 14.3% }
+  .rail.left { gap: 0; width: 51vw }
+  .rail.right { width: 43vw }
+  #butterfly { left: 6%; top: 37% }
+}
+@media (max-aspect-ratio: 7/10) {
+  #scene, #scene:has(#floor-2) { inset: 30.5% .8% 35.5% }
+  #scene:has(#floor-2) { inset-block: 27.5% 35.5% }
+  #house { transform: none }
+  #game { background-position: center bottom }
+  .rail { top: 14.8%; font-size: min(1.26em,1.45dvh) }
+  .rail.left, .rail.right { width: 91%; left: 4.5% }
+  .rail.right { top: 81% }
+  header { top: max(2.9dvh,env(safe-area-inset-top)) }
+  #guide, #chapterHint { top: 21.3%; width: 89vw; max-width: 89vw; font-size: clamp(11px,3.35vw,16px) }
+  #chapterHint { width: max-content }
+  #lesson { padding: .5em .1em .5em .9em }
+  #scene .orchard { width: min(29cqw,37cqh); bottom: -26cqh }
+  #scene .orchard[data-stage=plot] { width: min(22cqw,27cqh); bottom: -24cqh }
+  #tree-0 { right: 70% }
+  #tree-1 { left: 70% }
+  #house #cat { width: min(17cqw,8dvh); right: 31%; bottom: -16cqw }
+  #mailbox { width: min(15cqw,7.6dvh); left: 32%; bottom: -15cqw }
+  #mailbox span { bottom: -.8em; font-size: clamp(9px,2.9cqw,13px) }
+  .treeLabel { bottom: -6% }
+  .treeLabel { font-size: clamp(10px,1.52em,15px) }
+  #door span { font-size: clamp(9px,3.1cqw,13px) }
+  #butterfly { top: 32%; left: 6% }
+  footer { bottom: max(4.5dvh,calc(env(safe-area-inset-bottom) + 10px)) }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #guide, #chapterHint { font-size: 10px; top: 2%; max-width: 37vw }
+  #guide #lesson { padding: .35em .1em .35em .7em }
+  #scene { inset-block: 17% 18% }
+  .rail { gap: .7em }
+  #door span { font-size: 9px }
+  #mailbox span { font-size: 9px; bottom: .1em }
+  .treeLabel { font-size: 10px }
+}
+@media (min-aspect-ratio: 1/1) {
+  body:has(#guide:not([hidden])) > #notice { top: 14dvh }
+}
+@media (max-aspect-ratio: 7/10) {
+  body > #notice { top: auto; bottom: 13.5dvh }
+}
+
+/* За парадной дверью */
+#harvest[data-mode=post] span { font-size: 1.48em }
+#harvest small {
+  position:absolute; left:50%; translate:-50% 0; top:-1.16em;
+  font-size:1.04em; font-weight:950; padding:.17em .64em;
+  color:#fff; background:#077b77; border:.14em solid #ffe6a2; border-radius:2em;
+  text-shadow:0 .06em #174838; box-shadow:0 .12em .22em #59341988;
+}
+@media (max-aspect-ratio:7/10) {
+  #harvest small { font-size:1.26em }
+}
+#dialog[data-panel=parlor] { width: min(50em,93vw,115dvh) }
+#dialog[data-panel=parlor] #content { padding: .4em .8em 1.2em }
+.parlor { position: relative; border-radius: 1.2em; overflow: hidden; border: .13em solid #aa5a1a }
+.parlor > img { width: 100%; display: block }
+.parlor > div { position: absolute; display: flex; inset: 49% 0 4% }
+.parlor button { width: calc(100% / 3); display: grid; place-items: end center; font-size: clamp(12px,2.35dvh,22px) }
+.parlor button:hover { filter: brightness(1.13) }
+.boxRow, .keepsakes { display: grid; grid-template-columns: repeat(4,1fr); gap: .45em }
+.boxRow button, .keepsakes button { padding: .5em .1em; display: grid; justify-items: center; align-content: end; font-size: .9em }
+.boxRow img, .keepsakes img { width: 90%; height: 5.3em; margin-bottom: .45em }
+.boxRow button[aria-pressed=true], .keepsakes button[aria-pressed=true] { border-color: #60971a; background: #e6ffc4; box-shadow: inset 0 0 0 .14em #94c942 }
+@media (max-width: 600px) {
+  .keepsakes { grid-template-columns: repeat(3,1fr) }
+  .parlor button { font-size: 3.46vw }
+  .parlor button span { padding-inline: .55em }
+  .boxRow img { height: 4em }
+}

@@ -1,0 +1,82 @@
+/* Витрина мастерской */
+.souvenirs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55em }
+.souvenir {
+  position:relative; padding:.48em .18em .65em; display:flex; flex-direction:column;
+  align-items:center; gap:.3em; justify-content:space-between;
+  background:radial-gradient(ellipse at 50% 30%, #fffef6 28%, #fff2ca 86%);
+}
+.souvenir img { width:100%; height:clamp(4.2em,11dvh,6.6em); filter:drop-shadow(0 .18em .1em #904c184a); transition:transform .18s }
+.souvenir:hover img { transform:translateY(-.14em) rotate(-3deg) }
+.souvenir strong { font-size:.94em; line-height:1.04; text-wrap:balance }
+.souvenir b,.materials b { font-size:.9em; border-radius:1em; background:#f6dfa6; padding:.2em .8em; color:#84471b }
+.souvenir.complete { background:linear-gradient(#fffde6,#d5f6c2); border-color:#7bb954 }
+.souvenir.ready { border-color:#2ba48d }
+.souvenir.complete b,.materials .enough b { background:#558315; color:#fff }
+.souvenir.ready b { background:#087767; color:white }
+.craft-back { color:#006d60; font-weight:950; padding:.28em .1em }
+.drop-link { background:linear-gradient(#fcffff,#dcf8f6); border-color:#87cec5 }
+.gift-letter { display:flex; align-items:center; gap:1em; background:radial-gradient(ellipse at left top,#fff,#fff1ce) }
+.gift-letter img { width:26%; aspect-ratio:1; filter:drop-shadow(0 .25em .15em #81420642) }
+.gift-letter p { margin:.3em 0; font-size:.98em }
+.gift-letter small { color:#0a7068 }
+.gift-parts { display:flex; flex-wrap:wrap; gap:.38em }
+.gift-parts button {
+  display:flex; align-items:center; text-align:left; padding:.4em .58em; font-size:.87em;
+  gap:.35em; border-radius:1.3em; color:#7e4c1c; background:#f8dfab; min-height:2.5em;
+}
+.gift-parts b { font-size:.94em; display:grid; place-items:center; min-width:1.7em; aspect-ratio:1; background:#fff9dd; border-radius:50%; color:#086255 }
+.gift-parts [aria-pressed=true] { background:#097665; color:white }
+.craft-descr,.craft-finish { text-align:center }
+.craft-descr h2 { font-size:1.18em }
+.materials { display:flex; justify-content:center; gap:.4em; margin:.64em auto .8em }
+.materials>* {
+  display:flex; width:30%; min-width:0; flex-direction:column; align-items:center;
+  gap:.14em; border-radius:.9em; background:#fff1cf; padding:.3em .1em .45em;
+}
+.materials>*>img { height:4.7em; width:90%; object-fit:contain }
+.materials strong { text-wrap:balance; overflow-wrap:anywhere; font-size:.93em }
+.materials small { font-size:.84em; color:#935318 }
+.materials b { margin-top:auto }
+.materials button { background:#e4f8ef; box-shadow:inset 0 0 0 .11em #65bdac }
+.materials button:hover { background:#ccf2e7 }
+.materials button small { color:#00695c; font-weight:950 }
+.materials small span { white-space:nowrap }
+.materials small img { width:1.16em; height:1.16em; margin-left:.15em; vertical-align:middle }
+.materials .enough { background:#eff9d1 }
+.craft-descr .action,.craft-finish .action { margin-top:.76em; font-size:1.1em }
+.craft-descr>small { display:block; font-size:.84em }
+.craft-descr .hint,.craft-finish p { margin-top:.6em }
+@media (max-width:550px) {
+  .souvenir strong { min-height:2.1em; display:grid; place-items:center }
+  .souvenirs { gap:.45em }
+  .souvenir img { height:min(18vw,10dvh) }
+  .gift-letter { gap:.66em }
+  .gift-letter h2 { font-size:1.25em }
+  .gift-parts button { font-size:.9em; min-height:2.8em }
+  .materials>* { width:33% }
+}
+/* Кнопки по сторонам сада. */
+@media (min-aspect-ratio:1001/1000) {
+  .rail { font-size:.86em; gap:1.3em; top:40% }
+  .rail button[data-open=workshop] span { font-size:1.17em }
+}
+@media (max-aspect-ratio:1/1) {
+  .rail button[data-open=workshop] span { font-size:1.09em }
+  .rail button { min-width:0 }
+}
+@media (max-aspect-ratio:7/10) {
+  .rail { width:96%; left:2% }
+  .rail button[data-open=workshop] span { font-size:1.22em }
+}
+@media (max-aspect-ratio:4/3) and (min-aspect-ratio:1001/1000) {
+  #guide,#chapterHint { left:46.5% }
+}
+@media (max-aspect-ratio:1/1) and (min-aspect-ratio:701/1000) {
+  .rail { top:15.05% }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  header { font-size:min(1.9dvh,1.15vw) }
+  #guide,#chapterHint { left:46.5%; max-width:35vw }
+  .rail { top:43% }
+  .rail button[data-open=workshop] span { font-size:1.31em }
+}
