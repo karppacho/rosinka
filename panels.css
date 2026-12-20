@@ -137,9 +137,13 @@ dialog[data-panel=profile] h1 { font-size: 1.58em }
 .needed img { height: 2.6em; width: 2.6em }
 .needed b { color: #9c4a26 }
 .needed b.complete { color: #427914 }
+.needed .new-variety { background: #ffe486; box-shadow: inset 0 0 0 .11em #e09b2c }
+.order-note { display: block; margin-top: .5em; color: #844014; font-size: .88em; line-height: 1.25; text-wrap: pretty }
 .payment { display: grid; justify-items: center; gap: .58em }
 .payment .reward { font-size: .9em; gap: .45em }
 .payment .action { width: 8em }
+.payment .action[data-action=seedShop] { width: auto; min-width: 8em; padding-inline: .55em }
+.payment .action[data-action=seedShop] > span { font-size: 1em; gap: .25em }
 .swap-order { margin-top: .35em; padding: .35em .2em; color: #086c69; font-size: .88em; text-decoration: underline; text-underline-offset: .15em }
 .seed-filters { display: flex; gap: .32em; justify-content: center }
 .seed-filters button { color: #895331; font-size: .93em; border-radius: 2em; padding: .5em .7em; background: #fae3b2 }
@@ -311,14 +315,26 @@ dialog[data-panel=profile] h1 { font-size: 1.58em }
 
 /* Плодовый сад */
 dialog[data-panel=tree] { width: min(30em,94vw); text-align: center }
-.saplings { grid-template-columns: 1fr 1fr }
-.saplings .mini-pot { width: 6.4em }
-.saplings .seed:not(:disabled) b { color: #38760e }
+.tree-balance > span { display: flex; align-items: center; gap: .45em }
+.saplings { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.saplings .mini-pot { width: 5.2em }
+.saplings .sapling-price { display: flex; align-items: center; justify-content: center; gap: .3em }
+.saplings .seed:not(:disabled) .sapling-price {
+  color: #3a6210; border-radius: 2em; width: 90%; background: #e2f5af;
+  padding: .5em .16em; border: .1em solid #a8c94e;
+}
+.saplings .seed small { color: #90451c; font-size: .86em; font-weight: 900 }
 .saplings .seed:disabled { background: #f8eccf; border-color: #dbb987 }
-.saplings .seed.locked img { filter: saturate(.35); opacity: .76 }
-.saplings .seed:disabled b { color: #87502a }
+.saplings .seed.locked .mini-pot { filter: saturate(.35); opacity: .76 }
+.saplings .seed:disabled .sapling-price { color: #87502a }
 .tree-status > .mini-pot { width: 11em; max-height: 26dvh }
 .tree-status > strong { display: block; margin: .3em 0 .7em }
+.tree-count {
+  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2em .6em;
+  color: #336d21; background: #e5f4c2; padding: .38em .8em; border-radius: 1em; margin-bottom: .65em;
+}
+.tree-count.last { background: #ffe499; color: #844014 }
+.tree-count.last strong { color: #a23613 }
 .tree-status .progress { margin: 1em auto; width: 94% }
 .tree-status .row { font-size: 1em }
 .change-tree { padding: .5em 1em; text-decoration: underline; text-underline-offset: .15em; color: #92421a }
@@ -369,6 +385,7 @@ body.still *, body.still *::before { animation: none !important; transition: non
   .request p { font-size: 1.05em }
   .client img { height: 5em; width: 5em }
   .payment { display: flex; justify-content: space-between; grid-column: 1/-1; padding-inline: .45em }
+  .payment:has([data-action=seedShop]) { flex-wrap: wrap }
   .payment .reward { font-size: 1.04em }
   .payment .action { font-size: 1.05em }
   .calendar { grid-template-columns: repeat(4,1fr); gap: .44em }

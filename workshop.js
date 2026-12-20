@@ -155,7 +155,8 @@
         const tree=!!G.trees[key];
         const wilted=t=>!tree && G.flowerStage(t,now)==='wilted';
         const due=t=>wilted(t)?now+G.recoveryMs:t.end;
-        const plants=(tree?s.trees:pots).filter(t=>t?.id===key).sort((a,b)=>due(a)-due(b)).slice(0,need);
+        const plants=(tree?s.trees:pots).filter(t=>t?.id===key && (!tree || !G.isDry(t)))
+          .sort((a,b)=>due(a)-due(b)).slice(0,need);
         for(const t of plants) {
           if (wilted(t)) result.wilted.push(t);
           else (t.end<=now?result.harvest:result.growing).push(t);
@@ -171,11 +172,14 @@
       const [type,f,p]=position.split('-');
       const tree=type==='tree';
       const t=tree?s.trees[f]:s.floors[f]?.pots[p];
-      if(!t || t.end<=now || drops(s)<1) return false;
+      if(!t || t.end<=now || (tree && G.isDry(t)) || drops(s)<1) return false;
       const end=t.end;
       t.end=now;
       const ok=tree ? G.harvestTree(s,+f,now) : G.harvest(s,+f,+p,now);
       if(!ok){ t.end=end; return false; }
+      // Засохшее дерево сохраняет таймер последнего урожая. Не записываем
+      // в сохранение укороченное время, которое понадобилось для сбора.
+      if(tree && G.isDry(s.trees[f])) s.trees[f].end=end;
       s.workshop.spent++;
       return true;
     }
@@ -224,6 +228,7 @@
       const wilted=todo.wilted.filter(t=>t.id===key).length;
       let label='На складе';
       if (todo.harvest.some(t=>t.id===key)) label='Сбор урожая';
+      else if (todo.trees.includes(key)) label='Нужен саженец';
       else if (wilted) label='Увяли · '+wilted;
       else if (growing.some(t=>t.recovering)) label='Оживают';
       else if (growing.length) label='Растёт · '+growing.length;
@@ -257,7 +262,13 @@
             <button class="action blue" data-action="revive"><span>Полить увядшие цветы</span></button>`;
         }
         else if(willGrow) cta=partButton('craftSow',id,'Посадить недостающее','blue');
-        else if(todo.trees.length) cta=partButton('craftTree',id,'К деревьям','blue');
+        else if(todo.trees.length) {
+          const key=todo.trees[0], tree=G.trees[key];
+          const dry=s.trees.some(t=>t?.id===key && G.isDry(t));
+          const hint=dry?'Дерево засохло. Пора посадить новое.':`Один саженец даст ${G.treeLimit} урожаев.`;
+          const title=`${tree.name} · <span class="amount">${tree.cost}${img('coin','монет')}</span> ›`;
+          cta=`<p class="hint">${hint}</p>${partButton('craftTree',id,title,'blue')}`;
+        }
         else if(blocked && G.readyCount(s,now)) cta=partButton('craftHarvest',id,'Освободить горшки');
         else if(todo.locked.length) {
           const first=todo.locked[0];
@@ -295,7 +306,9 @@
         choices.push(`<button class="link tile" data-action="useDrop" data-id="${pos}" data-mature="${t.end}">
           <img src="${plantImg(t.id)}" alt=""><span>${item.fruit||item.name}<small>${where} · ${Math.ceil((t.end-now)/60000)} мин</small></span><b>›</b></button>`);
       };
-      s.trees.forEach((t,i)=>option(t,'tree-'+i,i?'Правый участок':'Левый участок'));
+      s.trees.forEach((t,i)=>{
+        if (t && !G.isDry(t)) option(t,'tree-'+i,i?'Правый участок':'Левый участок');
+      });
       s.floors.forEach((room,i)=>room.pots.forEach((pot,j)=>option(pot,`pot-${i}-${j}`,`Этаж ${i+1}, окно ${j+1}`)));
       return {name:'Солнечная роса',icon:'water',html:`
         <div class="split"><button class="craft-back" data-open="workshop">‹ Мастерская</button><b>Капель · ${drops(s)}</b></div>

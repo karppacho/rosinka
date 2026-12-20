@@ -39,7 +39,7 @@ window.makePanels = function makePanels(helpers) {
     {
       title:'Письмо из пекарни', pic:'baker',
       text:'Ася принесла записку с запахом корицы. «Нашёл рецепт пирога твоей бабушки! Для начинки она брала первые спелые плоды из сада. Наберём парочку? Твой сосед Макс».',
-      hint:'На уровне '+G.trees.apple.level+' у дома можно посадить яблоню. После сбора на ветках снова созреют плоды.',
+      hint:`Со ${G.trees.apple.level}-го уровня посадите у дома яблоню за ${G.trees.apple.cost} монет. Одного дерева хватит на ${G.treeLimit} урожаев.`,
       after:'Под золотистой корочкой булькает начинка. Макс вырезал в тесте окошки, совсем как у «Росинки».'
     },
     {
@@ -112,7 +112,7 @@ window.makePanels = function makePanels(helpers) {
       display:['Пусть соседи видят, что в доме снова кто-то живёт. Поставьте цветы из альбома в два разных кашпо у двери.','Украсить окно'],
       cosmos:['Космея любит солнце. Посадите её на окне и сразу полейте. Через полминуты она зацветёт.','К космее'],
       build:['Места на окнах мало. Заберите награды за заказы, главу и задания, чтобы надстроить этаж.','Строить'],
-      fruit:['С уровня '+G.trees.apple.level+' можно сажать яблони. Снимите для Макса спелый плод с любого дерева.','В сад'],
+      fruit:[`Яблоня открывается на уровне ${G.trees.apple.level}. Саженец стоит ${G.trees.apple.cost} монет. Снимите для Макса спелый плод с любого дерева.`,'В сад'],
       order:['Соседи прислали заказы к новоселью. Цветы для каждого букета можно посадить прямо из письма.','К гостям'],
       seeds:['Найдите все пары в шести раундах, чтобы получить три пакетика семян от бабушки.','На почту'],
       variety:['В альбом попадут любые шесть видов, включая те, что прислала бабушка.','К цветам']
@@ -152,8 +152,6 @@ window.makePanels = function makePanels(helpers) {
     const page = pages[index], entry = story[index];
     const next = pages[index+1];
     const ready = !page.locked && page.count>=page.goal;
-    const side = state.trees.findIndex(t=>t && t.end<=Date.now());
-    const tree = side>=0 ? side : Math.max(0,state.trees.findIndex(t=>!t));
     const section = {
       order:['guests','К гостям'],build:['build','Строить'],decor:['decor','Украсить дом'],
       variety:['album','В альбом']
@@ -167,7 +165,12 @@ window.makePanels = function makePanels(helpers) {
         action('chapter',first,`К главе ${first+1}`,'blue');
     } else if (ready) cta = action('claimChapter',index,next?'Забрать награду':'Зажечь фонарики','green big');
     else if (section) cta = `<button class="action blue" data-open="${section[0]}"><span>${section[1]}</span></button>`;
-    else if (page.kind==='fruit') cta = action('tree',tree,'К деревьям','blue');
+    else if (page.kind==='fruit') {
+      const live = state.trees.findIndex(t=>t && !G.isDry(t));
+      const ripe = state.trees.findIndex(t=>t && !G.isDry(t) && t.end<=Date.now());
+      const plot = ripe>=0 ? ripe : live>=0 ? live : Math.max(0,state.trees.indexOf(null));
+      cta = action('tree',plot,'К деревьям','blue');
+    }
     else if (page.kind==='lily' || page.kind==='moon') {
       const planted = positions(state).some(p=>p.id===page.kind);
       cta = G.available(state,page.kind) ? action('chapterFlower',page.kind,planted?'К цветку':'Посадить цветок','blue')
@@ -209,42 +212,58 @@ window.makePanels = function makePanels(helpers) {
   }
   function treeView(state,{plot=0,replace=false,required}={}) {
     const tree = state.trees[plot];
+    const dry = G.isDry(tree);
     const title = (plot?'Правый':'Левый')+' участок';
-    if (tree && !replace) {
+    if (tree && !dry && !replace) {
       const def = G.trees[tree.id];
+      const last = tree.picked===G.treeLimit-1;
       return book(title,'seeds',`
         <article class="tree-status tile">
           ${plant(tree.id)}
           <h2>${def.name}</h2>
-          <strong>${def.fruit} · урожай каждые ${duration(def.seconds)}</strong>
+          <strong>${def.fruit} · созревают за ${duration(def.seconds)}</strong>
+          <div class="tree-count ${last?'last':''}">
+            <b>Собрано ${tree.picked} из ${G.treeLimit} урожаев</b>
+            ${last?'<strong>Последний урожай</strong>':''}
+          </div>
           ${row('За сбор '+rewards(def,true))}
           <div class="progress" data-tree-start="${tree.start}" data-tree-end="${tree.end}">${meter(0,1)}<b></b></div>
           ${action('harvestTree',plot,'Собрать','green big',`data-date="${tree.end}"`)}
           ${!tree.watered?`<div data-tree-water>${action('waterTree',plot,'Полить','blue')}</div>`:''}
         </article>
-        ${msg('После сбора дерево снова даст урожай. Каждый раз его можно полить, чтобы вдвое сократить ожидание.')}
+        ${msg(last?'Снимите последний плод. Затем дерево засохнет, и на его месте можно будет посадить новое.':
+          `Дерево даёт ${G.treeLimit} урожаев. После каждого сбора полив снова вдвое ускоряет созревание плодов.`)}
         ${link('stock','На склад','crate')}
         <button class="change-tree" data-action="replaceTree" data-id="${plot}">Заменить дерево</button>`);
     }
     const locked = !trees.some(([id])=>G.available(state,id));
+    const replacing = tree && !dry;
+    const short = trees.some(([id,item])=>G.available(state,id) && (!replacing || tree.id!==id) && state.coins<item.cost);
     return book(locked?'Плодовый сад':title,'seeds',`
-      ${treeProgress(state)}
-      ${tree?`<p class="tree-warning tile">При замене пропадёт несобранный урожай. Новое дерево начнёт расти с нуля.</p>
+      ${locked?treeProgress(state):''}
+      ${dry?`<p class="tree-warning tile"><strong>${G.trees[tree.id].name} засохла.</strong> Все ${G.treeLimit} урожаев собраны. Выберите новый саженец.</p>`:
+        replacing?`<p class="tree-warning tile">При замене пропадёт несобранный урожай. За новый саженец нужно заплатить.</p>
         ${action('tree',plot,'Оставить как есть','blue')}`:
         locked ? msg('Собирайте цветы, выполняйте заказы и забирайте награды за задания. С опытом откроются оба участка у дома.') :
-        msg('Выберите бесплатный саженец. Дерево растёт даже при закрытой игре.')}
+        msg(`Каждый саженец даёт ${G.treeLimit} урожаев. Затем дерево засыхает и можно посадить новое.`)}
       ${required?msg(`В мастерскую нужны плоды · ${G.trees[required].fruit}`):''}
+      <div class="split tree-balance"><strong>Саженцы</strong><span>У вас ${money('coin',state.coins)}</span></div>
       <div class="catalog saplings">${trees.map(([id,item])=>{
-        const own = id===tree?.id;
+        const own = replacing && id===tree.id;
         const closed = !G.available(state,id);
-        return `<button class="seed tile ${closed?'locked':''}" data-action="plantTree" data-id="${id}" ${own||closed?'disabled':''}>
+        const gap = item.cost-state.coins;
+        const note = own?'Уже растёт':closed?'Уровень '+item.level:gap>0?'Не хватает '+money('coin',gap):'';
+        return `<button class="seed tile ${closed?'locked':''}" data-action="plantTree" data-id="${id}" ${note?'disabled':''}>
           ${required===id?'<b class="new-label">Для подарка</b>':''}
           ${plant(id)}<strong>${item.name}</strong><span>${item.fruit} · ${duration(item.seconds)}</span>
           ${rewards(item,true)}
-          <b>${own?'Уже растёт':closed?'Уровень '+item.level:tree?'Заменить':'Посадить'}</b>
+          <b class="sapling-price">${note?'Цена':replacing?'Заменить':'Посадить'} ${money('coin',item.cost)}</b>
+          ${note?`<small>${note}</small>`:''}
         </button>`;
       }).join('')}</div>
-      ${msg('Плоды нужны в мастерской. После сбора на ветках вырастет новый урожай.')}`);
+      ${short?link('stock','Продать урожай','crate'):''}
+      ${!locked?treeProgress(state):''}
+      ${msg('Плоды можно продать на складе или использовать в мастерской.')}`);
   }
   function missing(state,order) {
     const growing = positions(state);
@@ -258,7 +277,7 @@ window.makePanels = function makePanels(helpers) {
   function seedShop(state,{focus,from}={}) {
     const opened = gardenSeeds.filter(([id])=>G.available(state,id)).length;
     const remaining = packets.filter(([id])=>!G.available(state,id));
-    const labels = {plant:'К посадке',workshop:'К работе',journal:'К главе',album:'В альбом'};
+    const labels = {plant:'К посадке',workshop:'К работе',journal:'К главе',album:'В альбом',guests:'К гостям'};
     const cards = focus ? packets.filter(([id])=>id===focus) : packets;
     const spare = positions(state).length<state.floors.length*5;
     const short = focus ? G.flowers[focus].seedCost>state.coins : remaining.length && remaining[0][1].seedCost>state.coins;
@@ -315,15 +334,16 @@ window.makePanels = function makePanels(helpers) {
     const total = state.floors.reduce((sum,f)=>sum+vacant(f),0);
     const modes = [['one','Один горшок'],['floor',`Этаж ${opts.f+1} · ${floorCount}`],['all',`Все пустые · ${total}`]];
     const batchSize = {one:1,floor:floorCount,all:total}[opts.mode];
-    const next = packets.find(([id])=>!G.available(state,id));
+    const requested = filter==='guests' && packets.find(([id])=>wanted.has(id) && !G.available(state,id));
+    const next = requested || packets.find(([id])=>!G.available(state,id));
     if (opts.focus) shown.sort(([a],[b])=>Number(b===opts.focus)-Number(a===opts.focus));
     return book('Что посадить?','seeds',`
       <div class="tabs">${modes.map(([mode,name])=>`<button data-action="mode" data-mode="${mode}" aria-pressed="${opts.mode===mode}">${name}</button>`).join('')}</div>
       ${batchSize>1 ? `<button class="link tile" data-action="seed" data-id="mix">${img('stock')}
         <span>Посадить смесь цветов<small>Сначала то, что нужно гостям</small></span><b>›</b></button>` : ''}
       <div class="seed-filters">${filters.map(([id,label])=>`<button data-action="seedFilter" data-id="${id}" aria-pressed="${filter===id}">${label}</button>`).join('')}</div>
-      ${next?`<button class="link tile more-seeds" data-action="seedShop">${img('seeds')}<span>Купить семена<small>${next[1].name} · ${money('coin',next[1].seedCost)}</small></span><b>›</b></button>`:''}
-      ${msg(shown.length?'После цветения есть 24 часа на сбор. Увядшие цветы можно оживить лейкой.':filter==='new'?'Все открытые сорта уже в альбоме.':'Всё для заказов уже растёт или есть на складе.')}
+      ${next?`<button class="link tile more-seeds" data-action="seedShop" ${requested?`data-id="${requested[0]}"`:''}>${img('seeds')}<span>${requested?'Семена для заказа':'Купить семена'}<small>${next[1].name} · ${money('coin',next[1].seedCost)}</small></span><b>›</b></button>`:''}
+      ${msg(shown.length?'После цветения есть 24 часа на сбор. Увядшие цветы можно оживить лейкой.':filter==='new'?'Все открытые сорта уже в альбоме.':requested?'Купите семена или бесплатно смените заказ у гостя.':'Всё для заказов уже растёт или есть на складе.')}
       <div class="catalog">${shown.map(([id,fl])=>`
         <button class="seed tile" data-action="seed" data-id="${id}">
           ${opts.focus===id?'<b class="new-label">Новый</b>':fl.round ? '<b class="new-label">Почта</b>' : wanted.has(id)?'<b class="new-label">Заказ</b>':''}
@@ -373,6 +393,7 @@ window.makePanels = function makePanels(helpers) {
     const cards = state.guests.map((order,i)=>{
       const person = clients[i];
       const need = Object.entries(order.needs);
+      const locked = need.find(([id])=>!G.available(state,id))?.[0];
       const ready = need.every(([id,n])=>state.stock[id]>=n);
       const todo = missing(state,order);
       const slots = state.floors.length*5 - garden.length;
@@ -380,7 +401,8 @@ window.makePanels = function makePanels(helpers) {
       const needsWater = garden.some(p=>G.flowerStage(p)==='wilted' &&
         ((!slots && todo.length) || state.stock[p.id]<order.needs[p.id]));
       let button;
-      if (ready) button = action('deliver',i,'Отдать');
+      if (locked) button = action('seedShop',locked,'Семена '+money('coin',G.flowers[locked].seedCost),'gold');
+      else if (ready) button = action('deliver',i,'Отдать');
       else if (todo.length && slots) button = action('order',i,'Посадить','blue');
       else if (needsWater) button = action('revive',i,'Оживить','blue');
       else {
@@ -388,12 +410,13 @@ window.makePanels = function makePanels(helpers) {
         const first = Math.min(...delay,...(!slots && todo.length ? garden.map(p=>p.end) : []));
         button = action('order',i,'Собрать','gold',`data-date="${first}"`);
       }
-      return `<article class="order tile">
+      return `<article class="order tile" data-guest="${i}">
         <div class="client">${img(person.pic)}<b>${person.name}</b>
-          ${state.guide===5?`<button class="swap-order" data-action="swapGuest" data-id="${i}">Сменить заказ</button>`:''}</div>
+          ${state.guide===5||locked?`<button class="swap-order" data-action="swapGuest" data-id="${i}">Сменить заказ</button>`:''}</div>
         <div class="request">
           <p>${person.lines[order.step]}</p>
-          <div class="needed">${need.map(([id,n])=>`<div>${plant(id)}<div><small>${G.flowers[id].name}</small>${counter(state.stock[id],n)}</div></div>`).join('')}</div>
+          <div class="needed">${need.map(([id,n])=>`<div${id===locked?' class="new-variety"':''}>${plant(id)}<div><small>${G.flowers[id].name}</small>${counter(state.stock[id],n)}</div></div>`).join('')}</div>
+          ${locked?'<small class="order-note">Нужен новый сорт. Купите семена или бесплатно смените заказ.</small>':''}
         </div>
         <div class="payment">${rewards(order)}${button}</div>
       </article>`;
@@ -489,7 +512,7 @@ window.makePanels = function makePanels(helpers) {
     const pic = coins?'coin':'gem';
     return book(coins?'Монеты':'Кристаллы',pic,`
       <div class="centered"><h2>У вас ${money(pic,coins?state.coins:state.gems)}</h2>
-      <p>${coins?'Покупайте семена и стройте этажи за монеты. Их приносят сбор и продажа урожая, заказы и пойманные бабочки.':'Покупайте украшения за кристаллы. Их дарят гости и котёнок Рыжик. Каждая пятая бабочка приносит ещё один кристалл.'}</p></div>
+      <p>${coins?'Покупайте семена и саженцы, стройте этажи за монеты. Их приносят сбор и продажа урожая, заказы и пойманные бабочки.':'Покупайте украшения за кристаллы. Их дарят гости и котёнок Рыжик. Каждая пятая бабочка приносит ещё один кристалл.'}</p></div>
       ${coins?link('stock','Продать урожай','crate'):link('decor','Выбрать украшения')}
       ${link('guests','Выполнить заказ')}${link('tasks','Дела в саду')}${link('gift','Подарки за вход')}`);
   }
@@ -533,10 +556,10 @@ window.makePanels = function makePanels(helpers) {
           ['seeds','Начните с ромашек и тюльпанов. В разделе «Семена» можно купить ещё 16 сортов за монеты. После покупки сажайте их бесплатно в один горшок, на этаж или во все свободные горшки.'],
           ['craft-basket','В мастерской выберите подарок и соберите материалы со склада. Можно делать несколько подарков параллельно.'],
           ['craft-can','В лавке расставляйте горшки по сортам. Пока вы играете, сад продолжает расти.'],
-          ['crate',`С опытом открываются деревья. ${trees.map(([,t])=>t.name+' — уровень '+t.level).join('. ')}. Деревья не вянут и после сбора снова дают плоды.`],
+          ['crate',`С опытом открываются деревья. ${trees.map(([,t])=>t.name+' — уровень '+t.level+', '+t.cost+' монет').join('. ')}. Каждый саженец даёт ${G.treeLimit} урожаев и засыхает. Для новой посадки купите ещё один саженец.`],
           ['water','Полейте растение, чтобы вдвое сократить ожидание. Нажмите на политый цветок ещё раз, чтобы рассмотреть бутоны и узнать время до цветения. Сад растёт даже при закрытой игре.'],
           ['stock','Урожай цветов можно собрать в течение 24 часов с момента цветения. Затем цветы на окнах вянут. Нажмите «Полить», и через минуту они снова расцветут. Цветам в кашпо у двери уход не нужен.'],
-          ['guests','Выполняйте заказы гостей и забирайте награды за задания. Каждый день вас ждёт ещё и подарок за вход.'],
+          ['guests','Иногда гости просят новый сорт. Нажмите «Семена» в письме, чтобы купить его. Заказ можно сменить бесплатно, цветы останутся на складе.'],
           ['build','Стройте за монеты до пяти этажей и украшайте их за розовые кристаллы.'],
           ['butterfly','Ловите бабочек и гладьте Рыжика. Раз в день котёнок дарит три кристалла.']
         ].map(([pic,text])=>`<div>${img(pic)}<p>${text}</p></div>`).join('')}</div>`);

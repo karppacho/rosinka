@@ -13,11 +13,12 @@
   <meta property="og:image" content="https://karppacho.github.io/rosinka/preview.jpg">
   <link rel="icon" href="assets/ui/home.webp">
   <link rel="stylesheet" href="style.css?v=fc3ae5aa17">
-  <link rel="stylesheet" href="panels.css?v=d653603bc6">
+  <link rel="stylesheet" href="panels.css?v=e14ffb1077">
   <link rel="stylesheet" href="manor.css?v=ea481b0621">
   <link rel="stylesheet" href="post.css?v=66d0cb2556">
   <link rel="stylesheet" href="puzzle.css?v=e3a110788b">
   <link rel="stylesheet" href="workshop.css?v=238948fceb">
+  <link rel="stylesheet" href="garden-ui.css?v=b5d50f6cf4">
 </head>
 <body>
   <main id="game" aria-label="Цветочная усадьба Росинка">
@@ -56,8 +57,13 @@
       <button data-open="seedShop"><img src="assets/ui/seeds.webp" alt=""><span>Семена</span></button>
       <button data-open="journal"><img src="assets/ui/journal.webp" alt=""><b hidden></b><span>Дневник</span></button>
       <button data-open="puzzle"><img src="assets/ui/craft-can.webp" alt=""><span>Лавка</span></button>
+      <button id="menuToggle" data-action="showMenu" aria-controls="sideMenu" aria-haspopup="dialog" aria-expanded="false">
+        <i aria-hidden="true"></i><b class="menu-dot" hidden></b><span>Меню</span>
+      </button>
     </nav>
+    <div id="guideSpot" aria-hidden="true" hidden></div>
     <aside id="guide" hidden>
+      <img src="assets/ui/hero.webp" alt="">
       <button id="lesson" data-action="guide" aria-live="polite"></button>
       <button data-action="skipGuide" title="Пропустить обучение" aria-label="Пропустить обучение">×</button>
     </aside>
@@ -74,6 +80,15 @@
       <button class="action gold" id="build" data-open="build"><img src="assets/ui/build.webp" alt=""><span>Строить</span></button>
     </footer>
   </main>
+  <dialog id="sideMenu" aria-labelledby="menuHeading">
+    <div class="drawer">
+      <div class="panel-top">
+        <h1 id="menuHeading" tabindex="-1" autofocus>Меню усадьбы</h1>
+        <button data-action="closeMenu" class="close" aria-label="Закрыть меню"></button>
+      </div>
+      <nav class="menu-links" aria-label="Разделы усадьбы"></nav>
+    </div>
+  </dialog>
   <dialog id="opening" aria-labelledby="storyTitle">
     <article>
       <div class="picture"><img alt="" id="memory"><span id="part"></span></div>
@@ -87,20 +102,20 @@
   </dialog>
   <dialog id="dialog" aria-labelledby="heading">
     <div class="pane">
-      <div class="panel-top"><span id="emblem"></span><h1 id="heading"></h1><button data-action="close" class="close" aria-label="Закрыть"></button></div>
+      <div class="panel-top"><span id="emblem"></span><h1 id="heading" tabindex="-1" autofocus></h1><button data-action="close" class="close" aria-label="Закрыть"></button></div>
       <div id="content"></div>
     </div>
   </dialog>
   <div id="effects" aria-hidden="true"></div>
   <div id="notice" role="status" hidden></div>
   <noscript>Для игры включите JavaScript в браузере.</noscript>
-  <script src="engine.js?v=a0e4ae3e71"></script>
+  <script src="engine.js?v=73933f51b7"></script>
   <script src="sound.js?v=3cefb4edff"></script>
-  <script src="panels.js?v=c62e82f1b3"></script>
-  <script src="manor.js?v=96afaf6022"></script>
+  <script src="panels.js?v=c21e3db379"></script>
+  <script src="manor.js?v=82904028ee"></script>
   <script src="post.js?v=f736453d53"></script>
   <script src="puzzle.js?v=8cad0f5760"></script>
-  <script src="workshop.js?v=f9fb26ac4b"></script>
-  <script src="game.js?v=74c2e58081"></script>
+  <script src="workshop.js?v=b56391e322"></script>
+  <script src="game.js?v=949e2e1c75"></script>
 </body>
 </html>

@@ -1,0 +1,165 @@
+/* У окна сначала читается заголовок. При переходе клавишей Tab виден золотой фокус. */
+dialog h1:focus, .close:focus { outline:none }
+.close:focus-visible { outline:3px dashed #ffe473; outline-offset:5px }
+#scene .orchard[data-stage=dry] .treeLabel {
+  background:linear-gradient(#da8a37,#a0521a); text-shadow:0 .09em #86360d;
+}
+
+/* Выдвижное меню использует те же кнопки и счётчики, что и боковые панели. */
+#menuToggle { display:none }
+#menuToggle i {
+  display:grid; place-items:center; width:5em; aspect-ratio:1; margin-bottom:.38em;
+  background:linear-gradient(#65e7da,#12b3a5 48%,#079589 50%,#00786e);
+  border:.24em solid #ffdc7f; border-radius:50%;
+  box-shadow:inset 0 .19em #c1fff4,inset 0 -.28em #006159,0 0 0 .14em #b25b15,0 .36em .3em #71300391;
+}
+#menuToggle i::before {
+  content:""; width:58%; height:.5em; border-radius:1em; background:#fffadd;
+  box-shadow:0 -.98em #fffadd,0 .98em #fffadd; filter:drop-shadow(0 .15em #006158);
+}
+#menuToggle .menu-dot {
+  min-width:1.55em; height:1.55em; right:12%; border-width:.16em;
+}
+#sideMenu {
+  position:fixed; inset:0 0 0 auto; margin:0; width:min(84vw,340px); height:100dvh;
+  overflow:auto; overscroll-behavior:contain; font-size:clamp(14px,2.1dvh,18px);
+  background:linear-gradient(115deg,#fffbea,#fff2ce 62%,#ffe4a3);
+  border-left:3px solid #a8581e; box-shadow:inset 5px 0 #ffc464,inset 8px 0 #fff6bd,-5px 0 23px #4525055c;
+}
+#sideMenu[open] { animation:openDrawer .21s ease-out }
+@keyframes openDrawer { from { transform:translateX(100%) } }
+.drawer { min-height:100%; padding:max(1.7em,env(safe-area-inset-top)) 1.15em max(1.3em,env(safe-area-inset-bottom)) 1.55em }
+#menuHeading { color:#fff; font-size:1.42em; text-shadow:0 .1em #005a50; font-weight:1000; padding-right:1.4em }
+.menu-links { display:grid; gap:min(1em,1.8dvh); margin-top:1.5em }
+.menu-links button {
+  display:flex; align-items:center; gap:.68em; min-height:4.2em; padding:.28em .8em .28em .5em;
+  border-radius:1.35em; box-shadow:inset 0 0 0 .14em white,0 .21em #da9342,0 .32em .45em #b66b252b;
+  border:.13em solid #e8ab57; background:linear-gradient(#fffef8,#fff4d7);
+}
+.menu-links button::after { content:"›"; color:#b2621c; font-size:1.9em; margin-left:auto }
+.menu-links span { font-weight:1000; font-size:1.14em }
+.menu-links img { width:3.55em; height:3.55em; filter:drop-shadow(0 .1em .08em #85441180) }
+.menu-links b {
+  order:1; min-width:1.7em; line-height:1.7em; background:linear-gradient(#fa5338,#d32112);
+  box-shadow:0 .12em #a83a0c; color:white; border-radius:2em;
+}
+.menu-links button:has(b:not([hidden]))::after { display:none }
+.menu-links b:not([hidden]) { margin-left:auto }
+
+/* Подсказка подсвечивает нужную кнопку, остальные действия остаются доступны. */
+#guideSpot {
+  position:absolute; pointer-events:none; z-index:6; border-radius:50px;
+  outline:3px solid #fff7b2; outline-offset:4px;
+  box-shadow:0 0 0 5px #ffb408,0 0 0 8px #f49c08,0 0 20px 10px #ffe361,0 0 0 125vmax #092635a8;
+}
+#guideSpot::before {
+  content:""; position:absolute; bottom:calc(100% + 13px); left:50%; translate:-50% 0;
+  width:clamp(22px,4.6dvh,38px); aspect-ratio:.86;
+  background:linear-gradient(#fffac3,#ffcd19 50%,#ffae00);
+  clip-path:polygon(25% 0,75% 0,75% 46%,100% 46%,50% 100%,0 46%,25% 46%);
+  animation:pointAt .85s ease-in-out infinite alternate;
+}
+@keyframes pointAt { to { transform:translateY(-7px) } }
+#guideSpot.shortcut { border-radius:30% }
+#guideSpot.shortcut::before { inset:50% auto auto calc(100% + 13px); rotate:90deg; translate:0 -50% }
+#guide {
+  top:44%; left:50%; translate:-50% -50%; z-index:7; gap:.55em;
+  width:min(47vw,26em); max-width:none; font-size:clamp(14px,2.15dvh,21px);
+  border:.23em solid #c06b21; border-radius:1.55em;
+  box-shadow:inset 0 0 0 .2em #ffcd70,0 0 0 .13em #fff2a1,0 .48em 1.4em #1c120995;
+}
+#guide > img { width:4.8em; margin-left:-.6em; filter:drop-shadow(0 .24em .2em #7a400c64) }
+#guide #lesson { padding:1em .25em 1em 0; line-height:1.23; text-wrap:pretty }
+#guide #lesson b { margin-bottom:.24em; font-size:1.16em }
+#lesson small { display:inline-block; font-size:.72em; background:#007f70; padding:.2em .56em; color:white; border-radius:2em; white-space:nowrap; vertical-align:middle }
+#guide [data-action=skipGuide] { padding:.35em; min-width:40px; margin-right:.14em }
+#content .guided {
+  outline:3px solid #ffad00; outline-offset:3px;
+  filter:drop-shadow(0 0 6px #ffc107); scroll-margin-block:14px;
+}
+.order:has(.guided),.packet:has(.guided) { border-color:#ffa014; background:#fff2b5 }
+@media (orientation:portrait) {
+  #game { --tools-top:max(14.2dvh,calc(env(safe-area-inset-top) + 10dvh)) }
+  header { top:max(2dvh,env(safe-area-inset-top)) }
+  #menuToggle { display:grid }
+  .rail.right { display:none }
+  .rail.left {
+    top:var(--tools-top); left:4%; width:92%; gap:0; justify-content:space-around;
+    font-size:min(2.62vw,1.48dvh,16px);
+  }
+  .rail.left button { font-size:.92em; min-width:44px }
+  #guide { width:min(89vw,26em); font-size:clamp(14px,3.8vw,20px); top:48% }
+  #guideSpot.shortcut::before { inset:calc(100% + 12px) auto auto 50%; translate:-50% 0; rotate:180deg }
+  #chapterHint { top:calc(var(--tools-top) + 7.4dvh); max-width:90vw; width:max-content }
+  #scene, #scene:has(#floor-2) { inset:calc(var(--tools-top) + 15dvh) 1.5% 30% }
+  #scene .orchard { width:min(28cqw,14dvh); bottom:-13dvh }
+  #scene .orchard[data-stage=plot] { width:min(23cqw,11dvh); bottom:-12dvh }
+  #tree-0 { right:70% }
+  #tree-1 { left:70% }
+  .treeLabel { font-size:clamp(11px,3.3vw,17px) }
+  #house #cat { width:min(17cqw,8.5dvh); right:min(31%,calc(50% - 36px)); bottom:-10.5dvh }
+  #mailbox { width:min(15cqw,8.2dvh); left:min(32%,calc(50% - 36px)); bottom:-10.5dvh }
+  #mailbox span { font-size:clamp(10px,2.9cqw,14px); bottom:-.65em }
+  footer { bottom:max(4.2dvh,calc(env(safe-area-inset-bottom) + 10px)) }
+  #butterfly { top:30%; left:5% }
+}
+@media (min-aspect-ratio:17/10) and (max-height:520px), (min-aspect-ratio:2/1) {
+  .rail.left,.rail.right {
+    display:grid; grid-template-columns:repeat(2,1fr); justify-items:center; align-items:center;
+    top:50%; gap:2.2dvh .75em; font-size:min(1.05vw,2.18dvh,18px);
+  }
+  .rail.left button[data-open=puzzle] { grid-column:1 / -1 }
+  .rail button { width:7.85em; height:8.1em }
+  .rail button span,.rail button[data-open=workshop] span { font-size:1.43em }
+  .rail button[data-open=workshop] span { font-size:1.21em }
+  #scene { inset:15% 23% 19% }
+  #scene .orchard { width:min(16cqw,32cqh); bottom:1cqh }
+  #scene .orchard[data-stage=plot] { width:min(15cqw,27cqh) }
+  #tree-0 { right:92% }
+  #tree-1 { left:92% }
+  footer { font-size:min(1.22vw,2.6dvh,20px) }
+  #butterfly { left:24%; top:26% }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  #guide { font-size:clamp(12px,3.8dvh,16px); top:43% }
+  #chapterHint { top:3dvh; font-size:min(1.43vw,3.85dvh); left:46%; max-width:33vw }
+  #scene { inset-block:17% max(21dvh,calc(18dvh + env(safe-area-inset-bottom))) }
+  footer { bottom:max(3dvh,env(safe-area-inset-bottom)); gap:2.1em; font-size:min(1.35vw,2.75dvh) }
+  footer .action { height:4.65em }
+  footer #harvest { height:5.15em }
+  #door span, #mailbox span { font-size:clamp(10px,3.2dvh,14px) }
+  #mailbox { min-width:36px; left:auto; right:calc(50% + max(34px,11dvh,10.5cqw)) }
+  #house #cat { min-width:36px; right:auto; left:calc(50% + max(31px,9dvh,10.5cqw)) }
+  #harvest:has(small:not([hidden])) { flex-direction:column-reverse; gap:.15em }
+  #harvest small { position:static; translate:none; font-size:1.15em; line-height:1; padding:.13em .38em }
+  .currency::before,footer .action::before { content:""; position:absolute; inset:-.6em 0 }
+  .treeLabel { font-size:clamp(11px,3.75dvh,15px) }
+}
+@media (orientation:landscape) and (aspect-ratio < 17/10), (min-height:521px) and (17/10 <= aspect-ratio < 2/1) {
+  #scene { inset-inline:21% }
+  #scene .orchard, #scene .orchard[data-stage=plot] { width:min(12vw,25cqh); bottom:-2cqh }
+  #tree-0 { right:calc(50% + 27.5vw) }
+  #tree-1 { left:calc(50% + 27.5vw) }
+  .rail.left, .rail.right { font-size:min(1.02vw,1.44dvh); gap:.88em }
+}
+@media (orientation:landscape) and (min-aspect-ratio:17/10) and (max-height:520px) {
+  header { top:max(2.5dvh,env(safe-area-inset-top)); font-size:min(1.12vw,2.52dvh,(100vw - 2 * var(--edge)) / 80) }
+  .rail.left,.rail.right { font-size:min(1.04vw,2.35dvh,(100vw - 2 * var(--edge)) / 93) }
+  .rail button span { font-size:1.52em }
+  .rail button[data-open=workshop] span { font-size:1.33em }
+  #scene { inset-inline:26% }
+  #scene .orchard { width:min(20cqw,40cqh); bottom:2.5cqh }
+  #tree-0 { right:calc(50% + min(23vw,52dvh)) }
+  #tree-1 { left:calc(50% + min(23vw,52dvh)) }
+  #butterfly { width:6em }
+}
+@media (min-aspect-ratio:17/10) and (max-aspect-ratio:12/5) and (max-height:520px) {
+  .rail.left { top:46% }
+  .rail.right { top:36% }
+  .rail.left button[data-open=puzzle] { grid-column:1 }
+  #scene .orchard, #scene .orchard[data-stage=plot] { width:min(19cqw,32cqh) }
+}
+@media (min-aspect-ratio:12/5) and (max-height:520px) {
+  .rail.left,.rail.right { font-size:2.48dvh; gap:1.55dvh 1.6em; top:51% }
+  .rail button img { height:6em; width:6em }
+}

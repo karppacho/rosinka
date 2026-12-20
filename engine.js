@@ -28,15 +28,19 @@
     fuchsia:   { name: 'Фуксия',         round: 6, seconds: 160, coins: 5, xp: 4, price: 7 }
   };
   const trees = {
-    apple:  { name: 'Яблоня', fruit: 'Яблоки', group: 1, seconds: 300,   coins: 10, xp: 6,  price: 15, level: 2 },
-    cherry: { name: 'Вишня',  fruit: 'Вишни',  group: 2, seconds: 1800,  coins: 22, xp: 12, price: 32, level: 3 },
-    pear:   { name: 'Груша',  fruit: 'Груши',  group: 4, seconds: 7200,  coins: 45, xp: 20, price: 60, level: 5 },
-    plum:   { name: 'Слива',  fruit: 'Сливы',  group: 6, seconds: 14400, coins: 65, xp: 28, price: 85, level: 7 }
+    apple:  { name: 'Яблоня', fruit: 'Яблоки', group: 1, seconds: 300,   coins: 10, xp: 6,  price: 15, level: 2, cost: 30 },
+    cherry: { name: 'Вишня',  fruit: 'Вишни',  group: 2, seconds: 1800,  coins: 22, xp: 12, price: 32, level: 3, cost: 70 },
+    pear:   { name: 'Груша',  fruit: 'Груши',  group: 4, seconds: 7200,  coins: 45, xp: 20, price: 60, level: 5, cost: 150 },
+    plum:   { name: 'Слива',  fruit: 'Сливы',  group: 6, seconds: 14400, coins: 65, xp: 28, price: 85, level: 7, cost: 220 }
   };
+  const treeLimit = 5;
+  const isDry = tree => Boolean(tree && tree.picked >= treeLimit);
   const goods = { ...flowers, ...trees };
   const ids = Object.keys(flowers);
   const postFlowers = ids.filter(id => flowers[id].round);
   const gardenFlowers = ids.filter(id => !flowers[id].round);
+  const shopSeeds = gardenFlowers.filter(id => flowers[id].seedCost)
+    .sort((a, b) => flowers[a].seedCost - flowers[b].seedCost);
   const fruits = Object.keys(trees);
   const allIds = Object.keys(goods);
   const floorCosts = [0, 240, 1000, 2400, 4200];
@@ -146,7 +150,14 @@
     [['dahlia','poppy','iris'],    ['bell','violet','dahlia'],      ['cornflower','peony','hydrangea']],
     [['orchid','marigold','daisy'],['moon','rose','orchid'],        ['bell','lily','moon']]
   ];
-  function guest(state, index, step, menu, special = available(state, postFlowers[index]), seedCount = state.seeds.length) {
+  function nextSeed(state, index, seedCount = state.seeds.length) {
+    const purchased = state.seeds.slice(0, seedCount);
+    return shopSeeds.find(id => !purchased.includes(id) && (index !== 0 || flowers[id].seconds <= 240));
+  }
+
+  function guest(state, index, step, menu, {
+    special = available(state, postFlowers[index]), seedCount = state.seeds.length, request = null
+  } = {}) {
     // Учитываем покупки на момент выдачи заказа: открытие нового сорта
     // не меняет уже принятое письмо, в том числе после перезагрузки.
     const palette = [...state.seeds.slice(0, seedCount).reverse(), 'daisy', 'tulip']
@@ -161,10 +172,12 @@
       [a, b], [b, b, c], [a, withPost ? postal : a],
       [c, c, c, b], [a, a, c, withPost ? postal : c]
     ][step];
+    // Заменяем один цветок. Любимый сорт с почты в конце букета остаётся.
+    if (request) bouquet[0] = request;
     const needs = {};
     for (const id of bouquet) needs[id] = (needs[id] || 0) + 1;
     const value = Object.entries(needs).reduce((sum, [id, qty]) => sum + flowers[id].price * qty, 0);
-    return { step, menu, seedCount, special: withPost, needs, coins: 12 + 2 * value, gems: 1 + Math.floor(value / 50), xp: 8 + Math.floor(value / 4) };
+    return { step, menu, seedCount, special: withPost, request, needs, coins: 12 + 2 * value, gems: 1 + Math.floor(value / 50), xp: 8 + Math.floor(value / 4) };
   }
 
   function floor() {
@@ -463,7 +476,9 @@
     tick(state, now);
     if (!indexIn(state.trees, index) || !fruits.includes(id) || !available(state, id)) return false;
     const current = state.trees[index];
-    if (replace ? !current || current.id === id : current) return false;
+    if (replace ? !current || (current.id === id && !isDry(current)) : current) return false;
+    if (state.coins < trees[id].cost) return false;
+    state.coins -= trees[id].cost;
     state.trees[index] = { ...seed(id, now), picked: 0 };
     return true;
   }
@@ -478,15 +493,16 @@
 
   function waterTree(state, index, now = Date.now()) {
     tick(state, now);
-    return indexIn(state.trees, index) && irrigate(state, state.trees[index], now);
+    return indexIn(state.trees, index) && !isDry(state.trees[index]) && irrigate(state, state.trees[index], now);
   }
 
   function harvestTree(state, index, now = Date.now()) {
     tick(state, now);
     const tree = indexIn(state.trees, index) && state.trees[index];
-    if (!tree || tree.end > now) return false;
+    if (!tree || isDry(tree) || tree.end > now) return false;
     collect(state, tree.id);
-    state.trees[index] = { ...seed(tree.id, now), picked: tree.picked + 1 };
+    tree.picked++;
+    if (!isDry(tree)) state.trees[index] = { ...seed(tree.id, now), picked: tree.picked };
     return true;
   }
 
@@ -504,14 +520,21 @@
     if (!indexIn(state.guests, index)) return false;
     const order = state.guests[index];
     const items = Object.entries(order.needs);
-    if (items.some(([id, qty]) => state.stock[id] < qty)) return false;
+    if (items.some(([id, qty]) => !available(state, id) || state.stock[id] < qty)) return false;
     for (const [id, qty] of items) state.stock[id] -= qty;
     reward(state, order);
     state.album.orders++;
     // Соседи меняют любимую палитру через 2–3 букета независимо друг от друга.
     const step = (order.step + 1) % 5;
     const menu = step === 0 || step === 2 ? order.menu % bouquets.length + 1 : order.menu;
-    state.guests[index] = guest(state, index, step, menu);
+    // Раз в четыре букета предлагаем самый дешёвый новый сорт по карману.
+    // Два остальных письма всегда выполнимы с уже открытыми семенами.
+    let request = null;
+    if (state.album.orders % 4 === 0 && !state.guests.some(g => g.request && !available(state, g.request))) {
+      const id = nextSeed(state, index);
+      if (id && flowers[id].seedCost <= state.coins) request = id;
+    }
+    state.guests[index] = guest(state, index, step, menu, {request});
     advance(state, 'order');
     return true;
   }
@@ -785,9 +808,20 @@
       state.welcome++;
     }
     // Цены, тексты и награды берём из текущих правил игры.
-    state.guests = state.guests.map((g, i) =>
-      guest(state, i, g.step, g.menu, g.special === true && available(state, postFlowers[i]),
-        natural(g.seedCount) ? Math.min(g.seedCount, state.seeds.length) : state.seeds.length));
+    let waitingForSeeds = false;
+    state.guests = state.guests.map((g, i) => {
+      const seedCount = natural(g.seedCount) ? Math.min(g.seedCount, state.seeds.length) : state.seeds.length;
+      const special = g.special === true && available(state, postFlowers[i]);
+      let request = null;
+      if (g.request && state.album.orders >= 4 && g.request === nextSeed(state, i, seedCount)) {
+        if (available(state, g.request)) request = g.request;
+        else if (!waitingForSeeds) {
+          request = g.request;
+          waitingForSeeds = true;
+        }
+      }
+      return guest(state, i, g.step, g.menu, {special, seedCount, request});
+    });
     const tasks = tasksFor(state.taskSet);
     state.daily = state.daily.map(({ count, claimed }, i) => ({ ...tasks[i], count, claimed }));
     nextTasks(state);
@@ -799,7 +833,7 @@
   const Garden = {
     flowers, trees, floorCosts, decorCosts, bonuses, create, load, save, tick, level, xpForLevel,
     progress, flowerStage, freshMs, recoveryMs, readyCount, plant, blend, water, harvest, sell, deliver, swapGuest, claim, build, decorate,
-    plantTree, replaceTree, waterTree, harvestTree, chapters, claimChapter,
+    treeLimit, isDry, plantTree, replaceTree, waterTree, harvestTree, chapters, claimChapter,
     available, buySeeds, postReward, flip, cover, nextPost, arrange, welcome, claimWelcome,
     achievements, claimAchievement, catchButterfly, petCat
   };

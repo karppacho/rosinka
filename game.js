@@ -6,6 +6,20 @@
   const STORAGE = 'rosinka.v1';
   const house = $('#house'), cat = $('#cat'), bug = $('#butterfly');
   const dialog = $('#dialog'), content = $('#content'), notice = $('#notice');
+  const menu = $('#sideMenu'), menuToggle = $('#menuToggle');
+  const portrait = matchMedia('(orientation: portrait)');
+  const shortcuts = new Map([...document.querySelectorAll('.rail [data-open]')].map(button=>[button.dataset.open,button]));
+  // Переносим сами кнопки вместе со счётчиками, чтобы при повороте ничего не дублировалось.
+  const secondary = [...shortcuts.values()].filter(button=>!['tasks','guests','seedShop'].includes(button.dataset.open))
+    .map(button=>({button,rail:button.parentNode}));
+  function arrangeMenu() {
+    if (menu.open) menu.close();
+    const links = menu.querySelector('.menu-links');
+    for (const {button,rail} of secondary) (portrait.matches ? links : rail).append(button);
+    // В WebKit resize может прийти до переноса кнопок между меню и панелями.
+    manor.positionSpot();
+  }
+  menu.addEventListener('close',()=>menuToggle.setAttribute('aria-expanded','false'));
   const effects = $('#effects');
   const prefs = {sound: true, music: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches};
   let saved, onDisk = true, seenBonus = '', panel = '', options = {};
@@ -42,6 +56,8 @@
   const views = window.makePanels({G, img, asset, plantImg, scene, num, time,
     activities:s=>({puzzle:puzzle.progress(s),workshop:workshop.progress(s)})});
   const manor = window.makeManor({G, img, plantImg, scene, time});
+  arrangeMenu();
+  portrait.addEventListener('change',arrangeMenu);
   const post = window.makePost({G, img, plantImg, scene, ui});
   const puzzle = window.makePuzzle({G, img, plantImg, scene, ui});
   const workshop = window.makeWorkshop({G, img, plantImg, rewards:views.rewards});
@@ -52,7 +68,7 @@
   restoreActivities();
   const opening = $('#opening');
   const good = t => t.count >= t.goal && !t.claimed;
-  const canGive = order => Object.entries(order.needs).every(([id,n]) => state.stock[id] >= n);
+  const canGive = order => Object.entries(order.needs).every(([id,n]) => G.available(state,id) && state.stock[id] >= n);
   function allPots() {
     return state.floors.flatMap(({pots}, f) => pots.map((pot, p) => ({pot, f, p})));
   }
@@ -159,7 +175,7 @@
     }
   }
   function badge(id, text, isGreen = false) {
-    const node = $(`.rail [data-open="${id}"] b`);
+    const node = shortcuts.get(id).querySelector('b');
     node.hidden = !text;
     node.classList.toggle('ok',isGreen);
     node.textContent = text || '';
@@ -187,7 +203,7 @@
     const side = G.welcome(state)[state.welcome];
     const hint = $('#chapterHint');
     $('#mailbox').classList.toggle('new', state.post.rounds===0);
-    badge('journal',reward?'✓':goal?.number,reward);
+    badge('journal',reward?'✓':'',true);
     hint.hidden = state.guide!==5;
     hint.dataset.open='journal';
     if (reward) {
@@ -208,7 +224,11 @@
     } else {
       hint.innerHTML = `${img('light')} Праздник фонариков`;
     }
-    badge('album',G.achievements(state).filter(good).length, true);
+    const achievements = G.achievements(state).filter(good).length;
+    badge('album',achievements,true);
+    const actionable = Boolean(achievements || craft.ready || reward);
+    $('.menu-dot').hidden = !actionable;
+    menuToggle.setAttribute('aria-label',actionable ? 'Меню, есть награды или готовые работы' : 'Меню');
     const maxed = state.floors.length===G.floorCosts.length;
     $('#build span').textContent = maxed ? 'Дом' : 'Строить';
     $('#build img').src = ui(maxed ? 'home' : 'build');
@@ -218,7 +238,6 @@
     const slots = allPots();
     slots.forEach(s => renderPot(s,now));
     manor.orchard(state,now);
-    manor.hints(state);
     const ready = G.readyCount(state, now);
     const empty = slots.some(s=>!s.pot);
     const wilted = slots.filter(({pot})=>G.flowerStage(pot,now)==='wilted').length;
@@ -239,6 +258,7 @@
     if (button.lastElementChild.textContent!==label) button.lastElementChild.textContent = label;
     button.title = ready ? `Готово к сбору: ${ready}` : wilted ? 'Полить увядшие цветы. Они оживут через минуту' :
       empty ? 'Выбрать семена' : 'Сыграть на почте, пока растут цветы';
+    manor.hints(state);
   }
   function render() {
     if (house.querySelectorAll('.room').length!==state.floors.length) manor.buildHouse(state.floors.length,house,cat);
@@ -270,6 +290,7 @@
     if (panel==='guests' && state.guide===1) content.querySelector('[data-action="deliver"]')?.classList.add('guided');
     if (panel==='guests' && state.guide===2) content.querySelector('[data-action="order"]')?.classList.add('guided');
     if (panel==='plant' && state.guide===2) content.querySelector('[data-id="mix"]')?.classList.add('guided');
+    if (panel==='seedShop' && state.guide===4) content.querySelector('[data-action="buySeeds"]')?.classList.add('guided');
   }
   function open(id, opts = {}) {
     notice.hidden = true;
@@ -280,6 +301,8 @@
     if (panel==='parlor') { seenBonus=state.day; save(); }
     refreshPanel();
     if (!dialog.open) dialog.showModal();
+    const target = panel==='guests' && opts.guest!=null ? `[data-guest="${opts.guest}"]` : '.guided';
+    content.querySelector(target)?.scrollIntoView({block:'nearest'});
   }
   function close() {
     dialog.close();
@@ -370,6 +393,8 @@
   }
   function placeOrder(i) {
     const order = state.guests[i];
+    const locked = Object.keys(order.needs).find(id=>!G.available(state,id));
+    if (locked) return open('seedShop',{focus:locked,from:'guests',back:{guest:i}});
     const missing = views.missing(state,order);
     const empty = free();
     if (missing.length && empty.length) return plantMany(empty.slice(0,missing.length),missing);
@@ -415,8 +440,8 @@
       }
       case 'build': return open('build');
       case 'fruit': {
-        const grown=state.trees.findIndex(t=>t && t.end<=Date.now());
-        const planted=state.trees.findIndex(Boolean);
+        const grown=state.trees.findIndex(t=>t && !G.isDry(t) && t.end<=Date.now());
+        const planted=state.trees.findIndex(t=>t && !G.isDry(t));
         return open('tree',{plot:grown>=0 ? grown : Math.max(0,planted)});
       }
       case 'order': return open('guests');
@@ -491,6 +516,7 @@
   opening.addEventListener('cancel',e=>{ e.preventDefault(); finishStory(); });
   dialog.addEventListener('cancel',e=>{ e.preventDefault(); close(); });
   function dispatch(button) {
+    if (menu.open) menu.close();
     if (button.dataset.open) { open(button.dataset.open); return; }
     const {action, id, f, p, mode} = button.dataset;
     const i = Number(id);
@@ -553,9 +579,9 @@
       }
       case 'craftTree': {
         const needed=workshop.plan(state,i).trees[0];
-        const spare=state.trees.findIndex(t=>!t);
+        const spare=state.trees.findIndex(t=>!t || G.isDry(t));
         const plot=spare>=0 ? spare : Math.max(0,state.trees.findIndex(t=>!workshop.jobs[i].needs[t.id]));
-        open('tree',{plot,required:needed,replace:spare<0});
+        open('tree',{plot,required:needed,replace:Boolean(state.trees[plot])});
         break;
       }
       case 'useDrop':
@@ -566,7 +592,11 @@
         break;
       case 'plantBonus': plantBonus(id); break;
       case 'revive': water(allPots().filter(wiltedFlower),false,true); break;
-      case 'seedShop': open('seedShop',{focus:id,from:panel,back:options}); break;
+      case 'seedShop': {
+        const card = button.closest('[data-guest]');
+        open('seedShop',{focus:id,from:panel,back:card ? {guest:card.dataset.guest} : options});
+        break;
+      }
       case 'backSeeds': open(options.from,options.back); break;
       case 'buySeeds':
         if (G.buySeeds(state,id)) {
@@ -600,6 +630,11 @@
         render();
         break;
       case 'close': close(); break;
+      case 'showMenu':
+        menuToggle.setAttribute('aria-expanded','true');
+        menu.showModal();
+        break;
+      case 'closeMenu': break;
       case 'display': open('display',{place:i}); break;
       case 'arrange': {
         const index=options.place;
@@ -617,7 +652,8 @@
         break;
       case 'plantTree': {
         const index=options.plot;
-        if ((options.replace ? G.replaceTree : G.plantTree)(state,index,id)) {
+        const replace=options.replace || G.isDry(state.trees[index]);
+        if ((replace ? G.replaceTree : G.plantTree)(state,index,id)) {
           close();
           changed('plant');
           bounce($('#tree-'+index));
@@ -706,7 +742,7 @@
       case 'task': goToTask(i); break;
       case 'order': placeOrder(i); break;
       case 'swapGuest':
-        if (state.guide===5 && G.swapGuest(state,i)) changed('tap',true);
+        if ((state.guide===5 || state.guests[i].request) && G.swapGuest(state,i)) changed('tap',true);
         break;
       case 'deliver':
         if (G.deliver(state,i)) { changed('reward',true); earn(before,'Заказ выполнен!'); }
@@ -749,6 +785,7 @@
     }
   }
   document.addEventListener('click',event=>{
+    if (event.target===menu) { menu.close(); return; }
     if (event.target===dialog) { close(); return; }
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
@@ -763,6 +800,7 @@
     state = G.load(event.newValue);
     restoreActivities();
     level = G.level(state).number;
+    if (menu.open) menu.close();
     if (dialog.open) close();
     if (state.guide===-1) manor.showStory();
     else if (opening.open) opening.close();

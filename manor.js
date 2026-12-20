@@ -112,15 +112,16 @@ window.makeManor = function makeManor({G, img, scene, plantImg, time}) {
     const locked = !Object.keys(G.trees).some(id=>G.available(s,id));
     s.trees.forEach((tree,i)=>{
       const node = $('#tree-'+i);
-      const full = tree && tree.end<=now;
+      const dry = G.isDry(tree);
+      const full = tree && !dry && tree.end<=now;
       const small = tree && tree.picked===0 && G.progress(tree,now)<.45;
-      const stage = !tree ? 'plot' : full ? tree.id : small ? 'sapling' : 'tree';
+      const stage = !tree ? 'plot' : dry ? 'dry' : full ? tree.id : small ? 'sapling' : 'tree';
       const key = [stage,tree?.id,tree?.watered,locked].join('/');
       if (node.dataset.key!==key) {
         node.dataset.key = key;
         node.dataset.stage = stage;
-        const text = tree ? (full ? 'Собрать' : '') : locked ? 'Ур. '+G.trees.apple.level : 'Дерево';
-        const title = tree ? G.trees[tree.id].name+' · '+(full?'Собрать урожай':'Уход за деревом') :
+        const text = dry ? 'Заменить' : tree ? (full ? 'Собрать' : '') : locked ? 'Ур. '+G.trees.apple.level : 'Дерево';
+        const title = tree ? G.trees[tree.id].name+' · '+(dry?'Дерево засохло. Заменить':full?'Собрать урожай':'Уход за деревом') :
           locked ? 'Плодовый сад с уровня '+G.trees.apple.level : 'Посадить дерево';
         node.setAttribute('aria-label',title+' · участок '+(i+1));
         node.title = title;
@@ -128,9 +129,9 @@ window.makeManor = function makeManor({G, img, scene, plantImg, time}) {
           ${tree?'':locked?'<i class="plot-lock"></i>':'<i class="plus"></i>'}<span class="treeLabel">${text}</span>`;
         node.classList.toggle('locked',locked);
         node.classList.toggle('ready',Boolean(full));
-        node.classList.toggle('wet',Boolean(tree?.watered));
+        node.classList.toggle('wet',!dry && Boolean(tree?.watered));
       }
-      if (tree && !full) {
+      if (tree && !full && !dry) {
         const label = node.querySelector('.treeLabel');
         const text = time(tree.end-now);
         if (label.textContent!==text) label.textContent = text;
@@ -139,12 +140,24 @@ window.makeManor = function makeManor({G, img, scene, plantImg, time}) {
   }
 
   const lessons = [
-    ['Первый букет','Нажмите «Собрать всё», чтобы срезать цветы.','#harvest'],
-    ['Письмо от Аси','Откройте «Гости» и отдайте первый букет.','.rail [data-open="guests"]'],
-    ['Новые ростки','Нажмите «Посадить» и выберите смесь цветов.','#harvest'],
-    ['Время полива','Нажмите «Полить», чтобы ускорить рост.','#water'],
-    ['Первый сорт','Откройте «Семена» и купите новый сорт.','.rail [data-open="seedShop"]']
+    ['Первый букет','Нажмите «Собрать всё» для первого букета.','#harvest'],
+    ['Письмо от Аси','Загляните в «Гости» и отдайте букет Асе.','.rail [data-open="guests"]'],
+    ['Новые ростки','Нажмите «Посадить» и выберите смесь.','#harvest'],
+    ['Время полива','Нажмите «Полить» для быстрого роста.','#water'],
+    ['Новый сорт','Откройте «Семена» и купите новый сорт.','.rail [data-open="seedShop"]']
   ];
+  // Рамка охватывает саму кнопку, в том числе при повороте и смене высоты панелей Safari.
+  const spot = $('#guideSpot');
+  function positionSpot() {
+    const target = $('#game .guided');
+    spot.hidden = !target;
+    if (!target) return;
+    const {left,top,width,height} = target.getBoundingClientRect();
+    spot.classList.toggle('shortcut',Boolean(target.closest('.rail')));
+    Object.assign(spot.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+  }
+  window.addEventListener('resize',positionSpot);
+  document.fonts.ready.then(positionSpot);
   function hints(s) {
     const guide = $('#guide');
     const step = s.guide;
@@ -165,11 +178,13 @@ window.makeManor = function makeManor({G, img, scene, plantImg, time}) {
     }
     if (guide.dataset.key===String(line)) return;
     guide.dataset.key = line;
-    document.querySelectorAll('.guided').forEach(n=>n.classList.remove('guided'));
-    if (!lesson) return;
-    $('#lesson').innerHTML = `<b>${step+1} / 5 · ${title}</b><span>${line}</span>`;
-    $(selector).classList.add('guided');
+    $('#game .guided')?.classList.remove('guided');
+    if (lesson) {
+      $('#lesson').innerHTML = `<b>${title} <small>${step+1} / 5</small></b><span>${line}</span>`;
+      $(selector).classList.add('guided');
+    }
+    positionSpot();
   }
 
-  return {showStory,parlor,display,buildHouse,facade,orchard,timer,hints};
+  return {showStory,parlor,display,buildHouse,facade,orchard,timer,hints,positionSpot};
 };
