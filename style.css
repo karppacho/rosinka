@@ -17,7 +17,7 @@
   font: 800 16px/1.2 Nunito, "Trebuchet MS", sans-serif;
   color: #5b351f;
   --unit: min(1.04vw, 1.72dvh, 20px);
-  --edge: max(2.15vw, env(safe-area-inset-left));
+  --edge: max(2.15vw, env(safe-area-inset-left), env(safe-area-inset-right));
   --outline: #773812;
 }
 * { box-sizing: border-box }
@@ -43,6 +43,10 @@ button {
   transition: filter .16s, scale .16s, transform .16s;
 }
 button:disabled { cursor: default }
+#chapterHint button { display:flex; align-items:center; justify-content:center; gap:.5em; min-height:44px }
+#game #chapterHint { padding:0 .7em }
+#chapterHint button + button:not([hidden]) + button { border-left:1px solid #d59a50; padding-left:.55em }
+#chapterHint button:not(#goalHint) b { display:block }
 button:focus-visible { outline: 3px solid #095cad; outline-offset: 3px }
 button:active:not(:disabled) { scale: .94 }
 img { pointer-events: none; user-select: none; object-fit: contain; -webkit-user-drag: none }
@@ -73,6 +77,24 @@ img { pointer-events: none; user-select: none; object-fit: contain; -webkit-user
   pointer-events: auto;
   container-type: inline-size;
 }
+#zoom {
+  position:absolute; z-index:2; top:0; right:0; pointer-events:auto;
+  min-width:44px; min-height:44px; height:clamp(44px,6.6dvh,66px);
+  display:grid; justify-items:center; align-content:center; gap:1px;
+  padding:0 .55em; border-radius:1.35em; border:2px solid #ffde8c;
+  color:#fff9dc; background:linear-gradient(#38c6ae,#087d72 60%,#05675b);
+  font-size:clamp(11px,1.66dvh,17px); font-weight:1000; text-shadow:0 1px #005642;
+  box-shadow:inset 0 2px #8df3d2,0 0 0 1px #924a15,0 3px #884215,0 5px 6px #54290459;
+}
+#zoom svg { width:1.65em; height:1.65em }
+@media (orientation:portrait) {
+  #zoom { right:1.6%; height:clamp(44px,5.2dvh,64px) }
+}
+@media (orientation:portrait) and (max-height:630px) {
+  #zoom { padding:0; width:44px; right:0; top:-2%; font-size:10px }
+  #game #chapterHint { max-width:calc(100vw - 106px) }
+}
+@media (orientation:landscape) and (max-width:720px) { #zoom { top:-5% } }
 #house::before, #cat::before {
   content: "";
   position: absolute;
@@ -161,7 +183,9 @@ img { pointer-events: none; user-select: none; object-fit: contain; -webkit-user
   font-weight: 1000;
 }
 .clock i { transform: rotate(45deg); background: linear-gradient(120deg, #fff, #b3f6ff); width: .68em; height: .68em; border-radius: 0 100% 100% 100% }
-.pot.done .clock { background: linear-gradient(#79ba38, #558e1f) }
+.pot.done .clock { background:#45645b }
+#house:has(#floor-2) .pot.done .clock:not(.urgent,.dry) { display:none }
+#house:has(#floor-2) .pot[data-stage=empty] .plus { animation:none; opacity:.72 }
 .pot .clock.dry, .pot .clock.urgent {
   color: #fffce9; text-shadow: 0 1px #772d0b;
   background: linear-gradient(#e68530,#ad4113);
@@ -340,7 +364,7 @@ footer #harvest { width: 17.1em; height: 4.8em; padding-left: 4.65em }
 @media (hover: hover) {
   button:enabled:hover { filter: brightness(1.055) saturate(1.1) }
   .rail button:hover img { transform: translateY(-.33em) rotate(-5deg) scale(1.08) }
-  .action:enabled:hover { transform: translateY(-.12em) }
+  body:not(.still) .action:enabled:hover { transform: translateY(-.12em) }
   .settings:hover img { rotate: 30deg }
   .pot:hover > img { transform: scale(1.07) rotate(-2deg) }
   .pot:hover .plus { transform: scale(1.08) }

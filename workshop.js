@@ -186,58 +186,68 @@
     const progress = s=>({done:s.workshop.done.length,total:jobs.length,ready:jobs.filter(job=>ready(s,job)).length});
     const picture = g=>img('craft-'+gifts[g].art);
     const partButton=(action,id,title,color='green')=>`<button class="action ${color}" data-action="${action}" data-id="${id}"><span>${title}</span></button>`;
-    const back = `<button class="craft-back" data-action="allGifts">‹ Все подарки</button>`;
-    function dropLink(s) {
-      return `<button data-open="drops" class="link tile drop-link">${img('water')}<span>Солнечная роса · ${drops(s)}<small>Сразу собрать один цветок или плод</small></span><b>›</b></button>`;
+    const help=`<p>Выберите подарок и любую из пяти работ. Звезда отмечает работу, для которой всё есть, а галочка — готовую.</p>
+      <p>Под каждым растением указано, сколько есть на складе и сколько нужно. Нажмите на цену, чтобы купить семена, или на номер раунда, чтобы открыть почту.</p>
+      <p>Когда вы нажмёте «Сделать», материалы спишутся со склада. За работу вы получите монеты, кристаллы и опыт. За последнюю работу полагается ещё и капля солнечной росы. Ею можно сразу собрать цветок или плод.</p>`;
+    function dropLink(s,short=false) {
+      const label='Солнечная роса · '+drops(s);
+      return `<button data-open="drops" class="drop-link" aria-label="${label}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/></svg>
+        <span>${short?'Роса':label}</span></button>`;
     }
     function shelf(s){
-      const count=s.workshop.done.length;
       const finished=gifts.filter((_,g)=>complete(s,g)).length;
-      return `<div class="split"><strong>Подарки соседям</strong><span>${finished} из ${gifts.length}</span></div>
-        <p class="hint">${count===jobs.length?'Все подарки на витрине! Нажмите на любой, чтобы перечитать ответ.':'Выберите подарок. Для каждого понадобятся пять работ. Их можно делать в любом порядке.'}</p>
-        <div class="souvenirs">${gifts.map((gift,g)=>{
-          const n=giftCount(s,g);
-          const can=jobs.find(j=>j.g===g && ready(s,j));
-          const selected=s.workshop.focus;
-          const choice=isJob(selected) && jobs[selected].g===g && !s.workshop.done.includes(selected) ? selected : null;
-          const next=can?.id ?? choice ?? jobs.find(j=>j.g===g && !s.workshop.done.includes(j.id))?.id ?? g*5;
-          return `<button class="tile souvenir ${n===5?'complete':can?'ready':''}" data-action="giftJob" data-id="${next}">
-            ${picture(g)}<strong>${gift.title}</strong><b>${n===5?'✓ Готово':can?'Сделать ›':n+' / 5'}</b></button>`;
-        }).join('')}</div>
-        ${dropLink(s)}`;
+      const mini={type:'gifts',title:'Подарки',count:`${finished} / ${gifts.length}`,help,
+        tip:'У каждого подарка пять работ. Начните с любой.'};
+      const items=gifts.map((gift,g)=>{
+        const n=giftCount(s,g);
+        const can=jobs.find(j=>j.g===g && ready(s,j));
+        const next=can?.id ?? jobs.find(j=>j.g===g && !s.workshop.done.includes(j.id))?.id ?? g*5;
+        const label=`${gift.title}. Готово ${n} из 5${can?'. Можно сделать работу':''}`;
+        return `<button class="souvenir ${n===5?'complete':can?'ready':''}" data-action="giftJob" data-id="${next}" aria-label="${label}">
+          ${picture(g)}<strong>${gift.title}</strong><b>${n===5?'✓ ':can?'★ ':''}${n} / 5</b></button>`;
+      });
+      return {mini,html:`<div class="souvenirs">${items.join('')}</div>${dropLink(s)}`};
     }
-    function material(s,todo,key,n) {
+    function material(s,todo,key,n,finished) {
       const item=G.flowers[key]||G.trees[key];
-      const crop=`<img src="${plantImg(key)}" alt=""><strong>${item.fruit||item.name}</strong>`;
-      const count=`<b>${s.stock[key]} / ${n}</b>`;
+      const name=item.fruit||item.name;
+      const crop=`<img src="${plantImg(key)}" alt=""><strong>${name.replace('Колокольчики','Колоколь&shy;чики')}</strong>`;
+      if (finished) return `<div class="enough">${crop}<b>✓ ${n}</b></div>`;
+      const enough=s.stock[key]>=n;
+      const count=`<b>${enough?'✓ ':''}${s.stock[key]} / ${n}</b>`;
       if (todo.locked.includes(key)) {
-        let link, label;
+        let link, label, action;
         if (item.round) {
           link='data-open="post"';
           label='Раунд '+item.round;
+          action='Открыть почту. '+label;
         } else if (G.trees[key]) {
           link='data-open="profile"';
           label='Уровень '+item.level;
+          action='Открыть профиль. '+label;
         } else {
           link=`data-action="seedShop" data-id="${key}"`;
-          label=`Семена <span>${item.seedCost}${img('coin','монет')}</span>`;
+          label=`<span>${item.seedCost}${img('coin','монет')}</span>`;
+          action='Купить семена за '+item.seedCost+' монет';
         }
-        return `<button ${link}>${crop}<small>${label}&nbsp;›</small>${count}</button>`;
+        return `<button ${link} aria-label="${name}. На складе ${s.stock[key]} из ${n}. ${action}">
+          ${crop}<small>${label}&nbsp;›</small>${count}</button>`;
       }
       const growing=todo.growing.filter(t=>t.id===key);
       const wilted=todo.wilted.filter(t=>t.id===key).length;
-      let label='На складе';
+      let label='';
       if (todo.harvest.some(t=>t.id===key)) label='Сбор урожая';
-      else if (todo.trees.includes(key)) label='Нужен саженец';
+      else if (todo.trees.includes(key)) label=s.trees.some(t=>t?.id===key && G.isDry(t))?'Дерево засохло':'Нужен саженец';
       else if (wilted) label='Увяли · '+wilted;
       else if (growing.some(t=>t.recovering)) label='Оживают';
       else if (growing.length) label='Растёт · '+growing.length;
-      return `<div class="${s.stock[key]>=n?'enough':''}">${crop}<small>${label}</small>${count}</div>`;
+      return `<div class="${enough?'enough':''}">${crop}${label?`<small>${label}</small>`:''}${count}</div>`;
     }
     function detail(s,id,now) {
       const job=jobs[id], g=job.g, gift=gifts[g];
-      const done=complete(s,g);
       const count=giftCount(s,g);
+      const done=count===5;
       const finished=s.workshop.done.includes(id);
       const needs=Object.entries(job.needs);
       const todo=plan(s,id,now);
@@ -252,51 +262,58 @@
         if (pot.end>now && blocked) changes.push(pot.end);
         if (G.flowerStage(pot,now)==='ready') changes.push(pot.end+G.freshMs);
       }
-      const help=done ? gift.after : gift.request;
-      let cta='';
-      if (!finished) {
+      const reward=finished?'':rewards(payout(s,job),true);
+      const mini={type:'recipe',title:gift.title,count:`${count} / 5`,tip:'Нажмите на конверт, чтобы прочесть письмо.',
+        help:help+reward,letter:`<strong>${gift.who}</strong><p>${done?gift.after:gift.request}</p>`};
+      let cta;
+      if (done) cta='<div class="craft-finish"><strong>Подарок на витрине!</strong><p>Вы получили каплю росы и письмо.</p></div>';
+      else if (finished) cta='<p>Эта работа готова! Выберите другую по номеру.</p>';
+      else {
         if(ready(s,job)) cta=partButton('craft',id,count===4?'Завершить подарок':'Сделать');
         else if(todo.harvest.length) cta=partButton('craftHarvest',id,'Собрать урожай');
         else if(todo.wilted.length || (blocked && !G.readyCount(s,now) && pots.some(p=>G.flowerStage(p,now)==='wilted'))) {
-          cta=`<p class="hint">Цветы увяли. После полива их можно будет собрать через минуту.</p>
-            <button class="action blue" data-action="revive"><span>Полить увядшие цветы</span></button>`;
+          cta=partButton('revive',id,'Полить увядшие цветы','blue');
         }
         else if(willGrow) cta=partButton('craftSow',id,'Посадить недостающее','blue');
         else if(todo.trees.length) {
-          const key=todo.trees[0], tree=G.trees[key];
-          const dry=s.trees.some(t=>t?.id===key && G.isDry(t));
-          const hint=dry?'Дерево засохло. Пора посадить новое.':`Один саженец даст ${G.treeLimit} урожаев.`;
+          const tree=G.trees[todo.trees[0]];
           const title=`${tree.name} · <span class="amount">${tree.cost}${img('coin','монет')}</span> ›`;
-          cta=`<p class="hint">${hint}</p>${partButton('craftTree',id,title,'blue')}`;
+          cta=partButton('craftTree',id,title,'blue');
         }
         else if(blocked && G.readyCount(s,now)) cta=partButton('craftHarvest',id,'Освободить горшки');
         else if(todo.locked.length) {
           const first=todo.locked[0];
-          const hint=G.trees[first]?'Получайте опыт за урожай и заказы, чтобы открыть новые деревья.':
-            G.flowers[first].round?'Нажмите на номер раунда, чтобы получить семена за пары открыток на почте.':
-            'Нажмите на цветок с ценой, чтобы купить семена. Одной покупки хватит на все посадки.';
+          const hint=G.trees[first]?'Набирайте опыт, чтобы открыть деревья.':
+            G.flowers[first].round?'Нажмите на раунд, чтобы сыграть за семена.':
+            'Нажмите на цену, чтобы купить семена.';
           cta=`<p class="hint">${hint}</p>`;
         }
-        else cta=`<p class="hint">${todo.flowers.length?'Все горшки заняты.':'Урожай растёт.'} Сбор можно ускорить росой.</p>
-          <button class="action blue" data-open="puzzle"><span>Поиграть в лавке</span></button>`;
+        else cta=`<button class="action blue" data-open="puzzle"><span>${blocked?'Горшки заняты':'Урожай растёт'} · В лавку ›</span></button>`;
       }
-      const next=jobs.find(j=>j.g===g && !s.workshop.done.includes(j.id));
-      return `<div class="split">${back}<strong>${count} из 5</strong></div>
-        <div class="gift-letter tile">${picture(g)}<div><h2>${gift.title}</h2><p>${help}</p><small>${gift.who}</small></div></div>
-        ${done?`<div class="tile craft-finish"><h2>Подарок на витрине!</h2><p>За него вы получили каплю солнечной росы.</p>${partButton('allGifts',0,'На витрину')}</div>`:`
-        <div class="gift-parts">${gift.parts.map(([title],i)=>{
-          const k=g*5+i;
-          const status=s.workshop.done.includes(k)?'✓':ready(s,jobs[k])?'★':String(i+1);
-          return `<button data-action="giftJob" data-id="${k}" aria-pressed="${k===id}"><b>${status}</b>${title}</button>`;
-        }).join('')}</div>
-        <div class="tile craft-descr" ${changes.length?'data-mature="'+Math.min(...changes)+'"':''}><h2>${job.title}</h2>
-          ${finished?`<p>Эта работа готова!</p>${partButton('giftJob',next.id,'Следующая работа')}`:`
-          <div class="materials">${needs.map(([key,n])=>material(s,todo,key,n)).join('')}</div>
-          <div class="row">Награда ${rewards(payout(s,job))}</div>
-          ${cta}
-          ${ready(s,job)?'<small>Указанное количество спишется со склада.</small>':''}`}
-        </div>`}
-        ${dropLink(s)}`;
+      const parts=gift.parts.map(([title],i)=>{
+        const k=g*5+i;
+        const check=s.workshop.done.includes(k), can=ready(s,jobs[k]);
+        const label=`Работа ${i+1}. ${title}${check?'. Готово':can?'. Можно сделать':''}`;
+        return `<button data-action="giftJob" data-id="${k}" aria-pressed="${k===id}" aria-label="${label}" title="${title}">
+          ${i+1}${check?' ✓':can?' ★':''}</button>`;
+      });
+      const html=`<div class="gift-detail">
+        <div class="gift-preview">${picture(g)}
+          <div class="gift-links">
+            <button class="gift-letter" data-action="miniLetter" aria-label="Письмо · ${gift.who}" aria-haspopup="dialog">${img('guests')}${gift.who.split(' ').pop()}</button>
+            ${dropLink(s,true)}
+          </div>
+        </div>
+        <div class="craft-descr" ${changes.length?'data-mature="'+Math.min(...changes)+'"':''}>
+          <div class="gift-parts">${parts.join('')}</div>
+          <h2 aria-live="polite">${job.title}</h2>
+          <div class="materials" role="group" aria-label="${finished?'Использовано':'На складе и требуется'}">
+            ${needs.map(([key,n])=>material(s,todo,key,n,finished)).join('')}
+          </div>
+          ${reward}${cta}
+        </div>
+      </div>`;
+      return {mini,html};
     }
     function dropView(s,now=Date.now()){
       const choices=[];
@@ -319,7 +336,8 @@
     }
     function view(s,now=Date.now()){
       const id=s.workshop.focus;
-      return {name:'Мастерская Розы',icon:'craft-basket',html:isJob(id)?detail(s,id,now):shelf(s)};
+      const page=isJob(id)?detail(s,id,now):shelf(s);
+      return {name:'Мастерская Розы',icon:'craft-basket',...page};
     }
     return {normalize,progress,drops,view,dropView,craft,plan,useDrop,jobs,gifts};
   }

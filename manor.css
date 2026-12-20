@@ -90,9 +90,12 @@
 }
 #door span { font-size: clamp(10px,2.25cqw,21px) }
 #door:hover { box-shadow: inset 0 0 3cqw #fff296a6 }
-#house #cat { width: 13%; bottom: -4cqw; right: 27%; z-index: 2 }
+/* Нижний край кашпо расположен на высоте 6,05% ширины дома. */
+#house #cat, #mailbox { width: max(32px,10.5%); bottom: min(-5cqw,calc(6cqw - 32px)) }
+#house #cat { left: 60%; right: auto; z-index: 2 }
+#cat > img { display: block }
 #mailbox {
-  position: absolute; width: 11%; left: 30%; bottom: -3.7cqw; z-index: 3;
+  position: absolute; right: 60%; z-index: 3;
   display: grid; justify-items: center; transform-origin: 50% 90%;
 }
 #mailbox img { width: 100%; filter: drop-shadow(0 .3em .16em #44300061) }

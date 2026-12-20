@@ -1,6 +1,12 @@
 /* Общая рамка и элементы игровых окон */
 dialog {
   --frame: #ac5420;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+  --safe-right: env(safe-area-inset-right);
+  --safe-h: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  --safe-w: calc(100vw - var(--safe-left) - var(--safe-right));
   color: #693b20;
   background: none;
   border: none;
@@ -12,6 +18,12 @@ dialog {
   font-size: clamp(14px, 1.86dvh, 19px);
 }
 dialog::backdrop { background: #19333480; backdrop-filter: blur(3px) }
+#dialog, #opening, #miniInfo {
+  position:fixed; margin:auto;
+  inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  max-width:calc(var(--safe-w) - 26px);
+}
+#opening article { max-height:calc(var(--safe-h) - 32px) }
 dialog[open] .pane { animation: popup .21s ease-out }
 @keyframes popup { 0% { opacity: .2; transform: scale(.94) translateY(.8em) } 80% { transform: scale(1.01) } }
 .pane {
@@ -19,7 +31,7 @@ dialog[open] .pane { animation: popup .21s ease-out }
   background: linear-gradient(160deg, #fff8df, #ffeac0 80%);
   border: .23em solid var(--frame);
   box-shadow: inset 0 0 0 .24em #ffc666,inset 0 0 0 .41em #fff7c0,0 .38em #8b401b,0 .65em 2em #36180082;
-  max-height: calc(100dvh - 4.2em);
+  max-height: calc(var(--safe-h) - 4.2em);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -36,12 +48,16 @@ dialog[open] .pane { animation: popup .21s ease-out }
   display: grid;
   place-items: center;
 }
-#heading { font-size: 1.82em; line-height: 1; text-align: center; color: white; font-weight: 1000; letter-spacing: -.025em; paint-order: stroke fill; -webkit-text-stroke: .12em #075f54; text-shadow: 0 .09em #075f54 }
+.panel-title { max-width:calc(100% - 9em) }
+.panel-buttons { display:contents }
+#miniCount, [data-action=miniHelp] { display:none }
+#heading, #infoTitle { font-size: 1.82em; line-height: 1; text-align: center; color: white; font-weight: 1000; letter-spacing: -.025em; paint-order: stroke fill; -webkit-text-stroke: .12em #075f54; text-shadow: 0 .09em #075f54 }
 #emblem { width: 5.2em; height: 5em; position: absolute; left: -.56em; bottom: -.57em; rotate: -6deg; filter: drop-shadow(0 .15em .09em #6b291e77) }
 #emblem img { width: 100%; height: 100% }
 .close {
   position: absolute; right: -.43em; top: -.35em;
   width: 3.8em; height: 3.8em; border-radius: 50%;
+  min-width:44px; min-height:44px;
   background: linear-gradient(#ffab77, #fe633c 46%, #ef412a 49%, #fc5b2b);
   border: .19em solid #b43215;
   box-shadow: inset 0 .16em #ffdca9, inset 0 -.22em #db3212, 0 .17em #b83511, 0 0 0 .17em #ffeba5, 0 .36em .2em #71231788;
@@ -53,7 +69,8 @@ dialog[open] .pane { animation: popup .21s ease-out }
 dialog h2 { font-size: 1.45em; font-weight: 1000; letter-spacing: -.025em }
 dialog strong,dialog b { font-weight: 1000 }
 dialog p { line-height: 1.32; font-weight: 750 }
-dialog button.action { min-height: 2.44em; padding: .35em .8em .48em; border-width: .12em; font-size: 1em; margin: .2em .17em .55em }
+dialog button.action { min-height:max(44px,2.44em); padding: .35em .8em .48em; border-width: .12em; font-size: 1em; margin: .2em .17em .55em }
+#dialog :is(.seed-filters button,.tabs button,.page-tabs button,.swap-order) { min-height:44px; min-width:44px }
 dialog button.action[disabled] { filter: grayscale(.85); opacity: .7 }
 dialog button.big { font-size: 1.22em; padding-inline: 1.3em }
 dialog .action > span { display: flex; align-items: center; gap: .38em; line-height: 1.15; font-size: 1.07em }
@@ -396,5 +413,203 @@ body.still *, body.still *::before { animation: none !important; transition: non
 }
 @media (max-height: 520px) {
   dialog { font-size: 13px }
-  .pane { max-height: 87dvh }
+  .pane { max-height: calc(var(--safe-h) - 38px) }
+  .seed-summary { position:static; box-shadow:none; padding-bottom:0 }
+  #dialog[data-panel=seedShop] #content { padding-top:.35em }
+  .seed-summary .meter { display:none }
+  #content .seed-summary + .hint { margin-top:.25em }
+  .packet { grid-template-rows:3.4em auto auto; padding:.35em; gap:.18em }
+  .packet .mini-pot { width:3.4em }
+  .packet .action { margin-bottom:.38em }
+  .bio img { width:4.2em }
+  .order { grid-template-columns:5em 1fr 10em }
+  .payment { display:grid; grid-column:auto; padding:0 }
+}
+
+/* Крупный план. Фон берём из среднего окна первого этажа villa.webp. */
+#dialog[data-panel=zoom] { width:min(94vw,840px) }
+#dialog[data-panel=zoom] #content { text-align:center; padding:.55em 1em .3em }
+.floor-tabs { max-width:22em; margin:auto }
+.floor-windows { display:flex; flex-wrap:wrap; gap:.5em; justify-content:center }
+.floor-window {
+  flex:0 1 calc((100% - 2em)/5); min-width:0; padding-bottom:.42em;
+  display:grid; grid-template-rows:auto 1fr auto auto; align-items:center; gap:.3em;
+  border:1.5px solid #bf7736; border-radius:1.15em; background:linear-gradient(#fffdf1,#ffeaca);
+  box-shadow:inset 0 0 0 2px #fff9d8,0 2px #b87034; overflow:hidden;
+}
+.window-view {
+  width:100%; aspect-ratio:1.13; position:relative;
+  background:var(--villa) 50% 38.8% / 534% auto no-repeat;
+}
+.window-view img { width:59%; position:absolute; bottom:10%; left:20.5%; filter:drop-shadow(0 2px 2px #65311070) }
+.floor-window strong { padding:0 2px; overflow-wrap:anywhere; text-wrap:balance }
+.floor-window time { font-size:max(14px,1em); font-weight:950; font-variant-numeric:tabular-nums }
+.floor-window small { font-size:1em }
+.floor-window b {
+  width:92%; margin:auto; padding:.44em 0; border-radius:1.2em;
+  color:#fff; background:linear-gradient(#209abf,#006b9c); text-shadow:0 1px #055476;
+}
+.floor-window:disabled b { background:#deedc2; color:#416027; text-shadow:none }
+.floor-window[data-phase=empty] b { background:linear-gradient(#22b198,#00685e) }
+.floor-window[data-phase=ready] b { background:linear-gradient(#84b92d,#457605); text-shadow:0 1px #386400 }
+.floor-window[data-phase=wilted] b { background:linear-gradient(#ec8e3d,#9d4713); text-shadow:0 1px #74330b }
+.floor-back { display:block; min-height:44px; margin-inline:auto; font-size:1.12em; font-weight:950; color:#066e60 }
+#content .floor-back { margin-top:.28em }
+@media (max-width:519px), (orientation:portrait) {
+  #dialog[data-panel=zoom] { width:min(94vw,540px) }
+  .floor-window { flex-basis:calc((100% - 1em)/3) }
+  .floor-window strong { min-height:2.2em; display:grid; align-items:center }
+  .window-view { width:min(100%,max(42px,(var(--safe-h) - 395px) * .55)); margin:auto; border-radius:.6em }
+}
+@media (orientation:portrait) and (max-height:700px) {
+  .floor-window { gap:.15em; padding-bottom:.24em }
+  .floor-window strong { min-height:auto; font-size:12px }
+  .floor-window b { padding:.34em 0; font-size:12px }
+  #dialog[data-panel=zoom] #content { padding:.2em .65em .1em }
+}
+@media (orientation:landscape) and (max-height:450px) and (min-width:520px),
+       (orientation:portrait) and (max-height:520px) and (min-width:370px) {
+  #dialog[data-panel=zoom] #content { display:grid; grid-template-columns:1fr auto; gap:.5em; padding:.15em 1em 1em }
+  #content .floor-windows { grid-column:1/-1; margin:0 }
+  #content .floor-back { grid-area:1/2; margin:0 }
+  .floor-tabs { width:100%; max-width:26em }
+  .floor-window { gap:.15em; padding-bottom:.24em }
+}
+@media (orientation:landscape) and (max-height:450px) and (min-width:520px) {
+  .window-view { width:min(100%,max(52px,var(--safe-h) - 240px)); margin:auto; border-radius:.6em }
+}
+
+/* В мини-играх содержимое занимает оставшееся место между шапкой и действиями.
+   При повороте сетка меняется без пересоздания кнопок. */
+#dialog[data-mini] {
+  --mini-width:min(94vw,calc(var(--safe-w) - 22px),468px);
+  --limit:calc(var(--safe-h) - clamp(24px,20dvh - 68px,68px));
+  --extra:0px;
+  --mini-height:min(var(--limit),calc(var(--mini-width) * 1.82 + var(--extra)));
+  container-type:size;
+  width:var(--mini-width); max-width:none; height:var(--mini-height);
+}
+#dialog[data-mini]:has(#miniTip:not([hidden])) { --extra:54px }
+#dialog[data-mini=gifts] { --mini-height:min(var(--limit),calc(var(--mini-width) * 1.75 + var(--extra))) }
+#dialog[data-mini] .pane {
+  --mini-gap:clamp(6px,2.1cqmin,11px);
+  --mini-pad:clamp(7px,2.4cqmin,12px);
+  display:grid; gap:var(--mini-gap);
+  grid-template-areas:"head" "body";
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr);
+  height:100%; max-height:none;
+  padding:var(--mini-pad) var(--mini-pad) calc(var(--mini-pad) + 3px);
+  border:0; border-radius:clamp(20px,6cqmin,28px);
+  background:radial-gradient(ellipse at 30% 20%,#fffced,#fff1ce 63%,#ffdfa1);
+  box-shadow:inset 0 0 0 2px var(--frame),inset 0 0 0 5px #ffd77b,inset 0 0 0 7px #fff3bd,0 5px #94461f,0 13px 22px #38241266;
+  font-size:clamp(14px,4.35cqmin,19px); line-height:1.14; text-align:center;
+}
+#dialog[data-mini] #content { display:contents }
+#dialog[data-mini] #content > * { margin:0; min-height:0; min-width:0 }
+#dialog[data-mini] .panel-top {
+  grid-area:head; display:flex; align-items:center; justify-content:space-between; gap:4px;
+  margin:0; padding:4px; min-height:56px; height:auto; border:2px solid #0e7667; border-radius:22px;
+  color:#fffbe9; background:linear-gradient(#4bcfbc,#13a394 49%,#07877c 50%,#04756a);
+  box-shadow:inset 0 2px #adf9dc,inset 0 -2px #006059,0 0 0 2px #ffda7c,0 3px 0 1px #b5682c;
+}
+#dialog[data-mini] :is(.panel-title,.panel-buttons,#miniCount) {
+  display:flex; align-items:center; justify-content:center; gap:4px; min-width:0; max-width:none;
+}
+#dialog[data-mini] #heading {
+  font-size:1em; text-shadow:0 2px #075e54; -webkit-text-stroke:0;
+  line-height:1.08; text-wrap:balance; overflow-wrap:anywhere;
+}
+#dialog[data-mini] #heading button { min-height:44px; text-shadow:inherit; white-space:nowrap }
+#dialog[data-mini] #emblem { position:static; width:clamp(32px,10.6cqmin,52px); height:44px; rotate:none; flex:none }
+#dialog[data-mini=recipe] #emblem { width:44px; height:44px }
+#dialog[data-mini] .panel-buttons { gap:6px; flex:none }
+#dialog[data-mini] .close { position:relative; inset:auto; width:44px; height:44px; border-width:2px; box-shadow:inset 0 2px #ffdca9,inset 0 -3px #db3212,0 2px #8e301b }
+#dialog[data-mini] :is([data-action=miniHelp],#emblem button) {
+  display:grid; place-items:center; background:radial-gradient(ellipse at 40% 15%,#fff,#fff1bc 63%,#ffd677);
+  width:44px; height:44px; border:2px solid #ffe6a4; border-radius:50%;
+  font-weight:1000; font-size:25px; line-height:1; color:#046e61;
+  box-shadow:inset 0 -3px #ecb253,inset 0 2px #fff,0 2px #91500f,0 0 0 1px #904918;
+}
+#dialog[data-mini] #emblem button { font-size:35px; padding-bottom:4px }
+#dialog[data-mini] #miniCount {
+  flex:none; border-radius:24px; padding:6px 9px; background:#075e55; color:#fff4bb;
+  font-size:.96em; font-weight:1000; white-space:nowrap; box-shadow:inset 0 2px 2px #053d339c,0 1px #8fdfc5;
+}
+#miniCount span { color:#fffce6; font-size:.88em }
+#miniTip {
+  grid-area:tip; display:flex; align-items:center; gap:6px; justify-content:space-evenly;
+  font-size:.92em; line-height:1.14; border:1px solid #e8ba74; border-radius:14px;
+  background:#fffbed; padding:6px 8px; min-height:44px; text-wrap:balance;
+}
+#miniTip .reward { font-size:.94em; gap:5px }
+#miniInfo { width:min(400px,90vw); font-size:clamp(14px,2dvh,18px) }
+#infoTitle { font-size:1.32em; padding-inline:2em }
+#infoBody { display:grid; gap:.75em; text-align:center; padding:.9em 1.35em 1.5em; overflow-y:auto; overscroll-behavior:contain }
+#infoBody > img { width:5em; height:5em; margin:auto }
+@container (max-width:365px) {
+  #dialog[data-mini] #miniCount { font-size:13px; padding:5px 7px }
+  #dialog[data-mini] #heading { font-size:13px }
+}
+@container (max-width:332px) {
+  #dialog[data-mini=post] #emblem { display:none }
+}
+@media (orientation:portrait), (width < 520px) {
+  #dialog[data-mini] .pane:has(#miniTip:not([hidden])) {
+    grid-template-areas:"head" "tip" "body"; grid-template-rows:auto auto minmax(0,1fr)
+  }
+  #dialog:is([data-mini=puzzle],[data-mini=gifts]) .pane {
+    grid-template-areas:"head" "body" "tools"; grid-template-rows:auto minmax(0,1fr) auto
+  }
+  #dialog:is([data-mini=puzzle],[data-mini=gifts]) .pane:has(#miniTip:not([hidden])) {
+    grid-template-areas:"head" "tip" "body" "tools"; grid-template-rows:auto auto minmax(0,1fr) auto
+  }
+}
+@media (orientation:landscape) and (min-width:520px) {
+  #dialog[data-mini] {
+    --mini-width:min(94vw,calc(var(--safe-w) - 22px),max(534px,88vw),720px);
+    --mini-height:min(426px,calc(var(--safe-h) - clamp(24px,18dvh - 22px,54px)));
+  }
+  #dialog[data-mini=puzzle] { --mini-width:min(96vw,calc(var(--safe-w) - 16px),max(534px,88vw),784px) }
+  #dialog[data-mini] .pane {
+    --rail:clamp(108px,17cqw,158px);
+    grid-template-areas:"head body"; grid-template-columns:var(--rail) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  #dialog[data-mini=post] .pane { --rail:clamp(98px,13cqw,120px) }
+  #dialog[data-mini] .pane:has(#miniTip:not([hidden])) {
+    --rail:clamp(124px,18.5cqw,168px);
+    grid-template-areas:"head body" "tip body"; grid-template-rows:minmax(0,1fr) auto;
+  }
+  #dialog[data-mini=puzzle] .pane {
+    --rail:clamp(94px,12cqw,118px);
+    grid-template-areas:"head body tools"; grid-template-columns:var(--rail) minmax(0,1fr) clamp(76px,10.7cqw,106px)
+  }
+  #dialog[data-mini=puzzle] .pane:has(#miniTip:not([hidden])) {
+    --rail:clamp(108px,18cqw,162px); grid-template-areas:"head body tools" "tip body tools"
+  }
+  #dialog[data-mini=gifts] .pane {
+    grid-template-areas:"head body" "tools body"; grid-template-rows:minmax(0,1fr) auto;
+  }
+  #dialog[data-mini=gifts] .pane:has(#miniTip:not([hidden])) {
+    grid-template-areas:"head body" "tip body" "tools body"; grid-template-rows:minmax(0,1fr) auto auto;
+  }
+  #dialog[data-mini] .panel-top {
+    flex-direction:column; justify-content:space-around; gap:4px; min-height:0;
+    padding:5px 2px; background:linear-gradient(115deg,#26b3a5,#078477 56%,#006d61);
+  }
+  #dialog[data-mini] .panel-title { flex-direction:column }
+  #dialog[data-mini] #emblem:not(:has(button)) { width:clamp(48px,19cqh,90px); height:clamp(42px,18cqh,90px) }
+  #dialog[data-mini] .pane:has(#miniTip:not([hidden])) #emblem:not(:has(button)) { height:14cqh }
+  #dialog:is([data-mini=post],[data-mini=puzzle]) .pane:has(#miniTip[hidden]) :is(#miniCount,.panel-buttons) {
+    flex-direction:column; gap:8px;
+  }
+  #dialog[data-mini] #miniCount { padding:5px 7px; font-size:.92em }
+  #miniTip { flex-direction:column; font-size:clamp(13px,3.8cqh,16px); padding:6px 3px }
+  #miniTip .reward { font-size:12px; gap:3px }
+  @container (max-height:335px) {
+    #dialog[data-mini] .pane:has(#miniTip:not([hidden])) #emblem:not(:has(button)) { display:none }
+    #dialog[data-mini] .panel-top, #dialog[data-mini] .panel-title { gap:2px }
+    #miniTip { gap:3px; padding-block:4px }
+  }
 }

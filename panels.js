@@ -303,6 +303,31 @@ window.makePanels = function makePanels(helpers) {
       ${short && focus?link('coins','Как заработать монеты','coin'):''}
       ${focus?link('seedShop','Все семена','seeds'):link('post','Редкие сорта с почты','mailbox')}`);
   }
+  function floorView(state,{f}) {
+    const now=Date.now();
+    const windows=state.floors[f].pots.map((pot,p)=>{
+      const stage=G.flowerStage(pot,now);
+      const ready=stage==='ready', dry=stage==='wilted';
+      const name=pot ? G.flowers[pot.id].name : 'Свободно';
+      const source=stage==='empty'||stage==='sprout' ? stage : ready ? pot.id :
+        pot.id+'-'+(stage==='recovering'?'opening':stage);
+      const action=!pot?'Посадить':dry?'Оживить':ready?'Собрать':pot.watered?'Полито':'Полить';
+      const label=ready?'До увядания':stage==='recovering'?'До восстановления':'До цветения';
+      const timer=pot && !dry ? `<time title="${label}" data-until="${ready?pot.end+G.freshMs:pot.end}"></time>` :
+        `<small>${dry?'Увяли':'Окно '+(p+1)}</small>`;
+      return `<button class="floor-window" data-action="care" data-p="${p}" data-phase="${stage}"
+        aria-label="Окно ${p+1}. ${name}. ${action}" ${pot?.watered && !dry && !ready?'disabled':''}>
+        <span class="window-view"><img src="${plantImg(source)}" alt=""></span>
+        <strong>${name}</strong>${timer}<b>${action}</b>
+      </button>`;
+    });
+    return book(`Этаж ${f+1}`,'home',`
+      <div class="tabs floor-tabs" role="group" aria-label="Выберите этаж">
+        ${state.floors.map((_,i)=>`<button data-action="zoom" data-id="${i}" aria-label="Этаж ${i+1}" aria-pressed="${i===f}">${i+1}</button>`).join('')}
+      </div>
+      <div class="floor-windows" style="--villa:url('${scene('villa')}')">${windows.join('')}</div>
+      <button class="floor-back" data-action="close">‹ К дому</button>`);
+  }
   function flowerView(state,{f,p}) {
     const pot = state.floors[f].pots[p];
     const stage = G.flowerStage(pot);
@@ -522,6 +547,7 @@ window.makePanels = function makePanels(helpers) {
       case 'journal': return journalView(state,opts);
       case 'tree': return treeView(state,opts);
       case 'plant': return seedView(state,opts);
+      case 'zoom': return floorView(state,opts);
       case 'flower': return flowerView(state,opts);
       case 'seedShop': return seedShop(state,opts);
       case 'build': return buildView(state);
@@ -551,7 +577,7 @@ window.makePanels = function makePanels(helpers) {
           ['journal','Заберите награду за главу, и сразу откроется следующая. В дневнике семь глав, заранее выполненные цели засчитываются.'],
           ['home','Нажмите на дверь дома, чтобы заглянуть в гостиную. Там вас ждут гости, дневник и календарь подарков.'],
           ['mailbox','Красный ящик у крыльца открывает цветочную почту. Собирайте пары открыток. За 1-й, 3-й и 6-й раунд бабушка пришлёт новые сорта. Через «Задания» открывается новоселье с восемью делами и флажками для дома.'],
-          ['stock','«Собрать всё» отправит на склад распустившиеся цветы. Вы получите монеты и опыт. Плоды снимайте с каждого дерева отдельно.'],
+          ['stock','Кнопка «Собрать цветы» отправит на склад распустившиеся цветы. Вы получите монеты и опыт. Плоды снимайте с каждого дерева отдельно.'],
           ['decor','В четырёх кашпо у входа можно бесплатно разместить любые уже собранные цветы. Они останутся там даже после сбора урожая.'],
           ['seeds','Начните с ромашек и тюльпанов. В разделе «Семена» можно купить ещё 16 сортов за монеты. После покупки сажайте их бесплатно в один горшок, на этаж или во все свободные горшки.'],
           ['craft-basket','В мастерской выберите подарок и соберите материалы со склада. Можно делать несколько подарков параллельно.'],
@@ -560,15 +586,20 @@ window.makePanels = function makePanels(helpers) {
           ['water','Полейте растение, чтобы вдвое сократить ожидание. Нажмите на политый цветок ещё раз, чтобы рассмотреть бутоны и узнать время до цветения. Сад растёт даже при закрытой игре.'],
           ['stock','Урожай цветов можно собрать в течение 24 часов с момента цветения. Затем цветы на окнах вянут. Нажмите «Полить», и через минуту они снова расцветут. Цветам в кашпо у двери уход не нужен.'],
           ['guests','Иногда гости просят новый сорт. Нажмите «Семена» в письме, чтобы купить его. Заказ можно сменить бесплатно, цветы останутся на складе.'],
-          ['build','Стройте за монеты до пяти этажей и украшайте их за розовые кристаллы.'],
+          ['build','Стройте за монеты до пяти этажей и украшайте их за розовые кристаллы. Нажмите «Этажи» у крыши, чтобы рассмотреть окна, полить или собрать цветы.'],
           ['butterfly','Ловите бабочек и гладьте Рыжика. Раз в день котёнок дарит три кристалла.']
         ].map(([pic,text])=>`<div>${img(pic)}<p>${text}</p></div>`).join('')}</div>`);
     }
   }
   function updateClock(content) {
     const now = Date.now();
-    const until = content.querySelector('[data-until]');
-    if (until) until.textContent = time(until.dataset.until-now);
+    for (const until of content.querySelectorAll('[data-until]')) {
+      const stamp = time(until.dataset.until-now);
+      if (until.textContent!==stamp) {
+        until.textContent=stamp;
+        if (until.title) until.closest('button')?.setAttribute('aria-description',until.title+' '+stamp);
+      }
+    }
     for (const btn of content.querySelectorAll('[data-date]')) {
       const delta = Number(btn.dataset.date)-now;
       btn.disabled = delta>0;

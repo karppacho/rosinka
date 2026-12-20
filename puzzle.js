@@ -153,7 +153,7 @@
   }
 
   function makePuzzle({ G, img, plantImg }) {
-    let list = false, hint = null, notice = '', restart = false, drop = null;
+    let list = false, hint = null, restart = false, drop = null;
     const flower = (level, code) => level.place.flowers[code.charCodeAt(0)-65];
 
     function shelves(p, board, level) {
@@ -166,34 +166,15 @@
           valid && 'target', hint === i && 'suggested', drop === i && 'placed'];
         const names = [...s].map(code=>G.flowers[flower(level,code)].name);
         const label = s ? 'сверху вниз ' + names.reverse().join(', ') : 'свободна';
+        const status = ready ? ', собрана' : hint === i ? ', подсказка' : valid ? ', можно поставить горшок' : '';
         const cells = Array.from({length: capacity}, (_, j) =>
           `<span class="puzzle-slot">${j < s.length ? `<img src="${plantImg(flower(level,s[j]))}" alt="">` : ''}</span>`);
         return `<button data-action="puzzle-stack" data-id="${i}" class="${classes.filter(Boolean).join(' ')}"
-          aria-pressed="${chosen}" aria-label="Полка ${i+1}, ${label}${ready?', собрана':''}${hint===i?', подсказка':''}"
-          ${cleared || ready?'disabled':''}>
-          <b>${ready?'✓':i+1}</b>${cells.join('')}
+          aria-pressed="${chosen}" aria-label="Полка ${i+1}, ${label}${status}"
+          ${cleared || ready || restart?'disabled':''}>
+          <b>${i+1}${ready?' ✓':''}</b>${cells.join('')}
         </button>`;
       }).join('');
-    }
-
-    function instructions(p, board, level) {
-      if (notice) return notice;
-      if (hint !== null) return `С полки ${p.selected+1} на полку ${hint+1}. Нажмите на подсвеченную полку.`;
-      if (!board.some((_,a)=>board.some((_,b)=>possible(board,level.capacity,a,b)))) {
-        return 'Свободных ходов нет. Нажмите «Назад», чтобы отменить последний ход.';
-      }
-      if (p.selected !== null) {
-        const top = flower(level,board[p.selected].at(-1));
-        if (p.index === 0 && !p.paths[0]) {
-          if (p.selected===0) return 'Теперь нажмите на третью полку, чтобы поставить ромашки рядом.';
-          if (p.selected===2) return 'Нажмите на первую полку. Верхняя ромашка перейдёт к своей паре.';
-          return 'Этому тюльпану пока нет места. Выберите первую полку и перенесите ромашку на третью.';
-        }
-        return `${G.flowers[top].name} · Поставьте верхний горшок на пустую полку или к тому же сорту.`;
-      }
-      if (p.index === 0 && !p.paths[0]) return 'Соберите одинаковые цветы на одной полке. Нажмите на первую полку, чтобы взять верхний горшок.';
-      const count = level.capacity === 5 ? '5 горшков' : level.capacity + ' горшка';
-      return `Соберите на каждой полке по ${count} одного сорта. Первым берите верхний горшок.`;
     }
 
     function payment(prize) {
@@ -202,48 +183,48 @@
         `<span class="amount">${img(id,label)}+${n}</span>`).join('')}</span>`;
     }
 
-    function footer(p, level, cleared, count) {
+    function tools(p, cleared, count) {
       if (cleared) {
         const next = p.index+1;
-        return `<div class="puzzle-bottom">
-          <div class="row"><b>Награда получена</b>${payment(level.prize)}</div>
-          <button class="action green" data-action="puzzle-${next<levels.length?'next':'list'}"><span>${next<levels.length?'Уровень '+(next+1)+' ›':'Все уровни'}</span></button>
-        </div>`;
+        return `<button data-action="puzzle-${next<levels.length?'next':'list'}">${next<levels.length?'Уровень '+(next+1)+' ›':'Все уровни'}</button>`;
       }
+      if (restart) return `<button data-action="puzzle-cancel">Отмена</button>
+        <button data-action="puzzle-confirm">Начать заново</button>`;
+      const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
       const disabled = count ? '' : 'disabled';
-      const tools = restart ?
-        `<button data-action="puzzle-cancel">Отмена</button>
-         <button data-action="puzzle-confirm">Начать заново</button>` :
-        `<button data-action="puzzle-undo" ${disabled}>↶ Назад</button>
-         <button data-action="puzzle-reset" ${disabled}>Заново</button>
-         <button data-action="puzzle-hint">${img('light')} Подсказка</button>`;
-      return `<div class="puzzle-bottom">
-        <div class="puzzle-tools">${tools}</div>
-        ${p.index < p.done ? '<p class="hint">Повтор уровня · Награда уже получена</p>' :
-          `<div class="row"><b>За уровень</b>${payment(level.prize)}</div>`}
-      </div>`;
+      return `<button data-action="puzzle-undo" ${disabled}>${icon('M9 4L3 10l6 6M4 10h10a7 7 0 0 1 7 7v2')}Назад</button>
+        <button data-action="puzzle-reset" ${disabled}>${icon('M4 5v6h6M4.6 10A8.3 8.3 0 1 1 6 18')}Заново</button>
+        <button data-action="puzzle-hint">${icon('M9 21h6m-6-4c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9Z')}Подсказка</button>`;
     }
 
     function play(p) {
       const level = levels[p.index], path = p.paths[p.index] || '';
       const board = replay(level,path), cleared = won(board,level.capacity);
-      const message = cleared ? (level.prize.gems ? level.place.story : 'Витрина готова! Все цветы на своих местах.') :
-        restart ? 'Начать уровень с первого хода? Только эта раскладка будет сброшена.' : instructions(p,board,level);
       const count = path.length/2;
-      return `<section class="puzzle-game${cleared?' cleared':''}" style="--shelves:${board.length};--slots:${level.capacity};--fabric:${level.place.color}">
-        <div class="puzzle-status">
-          <div class="puzzle-head">
-            <button data-action="puzzle-list" title="Открыть список уровней">Уровень ${p.index+1} / ${levels.length} ▾</button>
-            <b>Ходов ${count}</b>
-          </div>
-          <p role="status">${message}</p>
-        </div>
-        <div class="puzzle-shop">
+      const prize = payment(level.prize);
+      const guide = hint !== null ? `С полки ${p.selected+1} на полку ${hint+1}.` :
+        p.selected !== null ? 'Поставьте горшок на полку со стрелкой.' : 'Соберите на каждой полке один сорт.';
+      const mini = {
+        type:'puzzle',
+        title:`<button data-action="puzzle-list" aria-label="Уровень ${p.index+1} из ${levels.length}. Открыть список уровней">Ур. ${p.index+1} ▾</button>`,
+        count:`<span>Ходы</span> ${count}`,
+        tip:cleared || restart ? '' : `<span>${guide}</span>${p.index<p.done?'':prize}`,
+        help:`<p><b>${level.place.name} · Уровень ${p.index+1}</b></p>
+          <p>Нажмите на полку, чтобы взять верхний горшок. Переставьте его на пустую полку или к цветам того же сорта. Для отмены выбора нажмите на ту же полку.</p>
+          <p>Заполните каждую занятую полку цветами одного сорта. Запасы сада сохранятся.</p>
+          <p>${p.index<p.done?'Награда уже получена':'За первое прохождение'}</p>${prize}
+          <p>Каждые шесть новых уровней дают каплю солнечной росы.</p>`
+      };
+      const message = cleared ? `${level.prize.gems ? level.place.story : 'Витрина готова!'}<div class="row">Награда получена ${prize}</div>` :
+        restart ? 'Начать уровень заново? Все ходы на этом уровне будут отменены.' : '';
+      const columns = board.length < 5 ? board.length : Math.ceil(board.length/2);
+      const html = `<section class="puzzle-shop${board.length<5?' arched':''}" style="--columns:${columns};--fabric:${level.place.color}">
           <div class="puzzle-awning"><b>${level.place.name}</b></div>
           <div class="puzzle-shelves">${shelves(p,board,level)}</div>
-        </div>
-        ${footer(p,level,cleared,count)}
-      </section>`;
+          ${message?`<div class="puzzle-message" role="status">${message}</div>`:''}
+        </section>
+        <div class="puzzle-tools">${tools(p,cleared,count)}</div>`;
+      return {mini,html};
     }
 
     function catalog(p) {
@@ -263,9 +244,9 @@
     }
 
     function view(state) {
-      const html = list ? catalog(state.puzzle) : play(state.puzzle);
+      const screen = list ? {html:catalog(state.puzzle)} : play(state.puzzle);
       drop = null;
-      return { name:'Цветочная лавка', icon:'florist', html };
+      return { name:'Цветочная лавка', icon:'florist', ...screen };
     }
 
     // Панель перерисовывается после каждого хода. Оставляем управление
@@ -293,7 +274,6 @@
       const cleared = won(board,level.capacity);
       const confirm = restart;
       restart = false;
-      notice = '';
       hint = drop = null;
       const choose = next => {
         list = false;
@@ -329,11 +309,10 @@
         const route = solve(board,level.capacity);
         if (!route) {
           p.selected = null;
-          notice = 'Из этого положения не видно решения. Нажмите «Назад» и попробуйте другой ход.';
-        } else {
-          p.selected = Number(route[0]);
-          hint = Number(route[1]);
+          return {toast:'Из этого положения не видно решения. Нажмите «Назад» и попробуйте другой ход.'};
         }
+        p.selected = Number(route[0]);
+        hint = Number(route[1]);
         return;
       }
       if (action !== 'puzzle-stack' || !indexIn(board,i) || complete(board[i],level.capacity)) return;
@@ -342,15 +321,15 @@
         return;
       }
       if (p.selected === null) {
-        if (!board[i]) notice = 'Сначала выберите полку с цветами.';
-        else if (!board.some((_,b)=>possible(board,level.capacity,i,b))) {
-          notice = 'Этот горшок пока некуда поставить. Попробуйте взять цветы с другой полки.';
-        } else p.selected = i;
+        if (!board[i]) return {toast:'Сначала выберите полку с цветами.'};
+        if (!board.some((_,b)=>possible(board,level.capacity,i,b))) {
+          return {toast:'Этот горшок пока некуда поставить. Попробуйте взять цветы с другой полки.'};
+        }
+        p.selected = i;
         return;
       }
       if (!possible(board,level.capacity,p.selected,i)) {
-        notice = 'Выберите полку со стрелкой. Чтобы вернуть горшок, нажмите на него ещё раз.';
-        return;
+        return {toast:'Выберите полку со стрелкой. Чтобы вернуть горшок, нажмите на него ещё раз.'};
       }
       const next = move(board,p.selected,i);
       p.paths[p.index] = path+p.selected+i;
@@ -363,12 +342,15 @@
         }
         return { sound:level.prize.gems?'level':'reward' };
       }
-      return { sound:complete(next[i],level.capacity)?'butterfly':'plant' };
+      const sound = complete(next[i],level.capacity)?'butterfly':'plant';
+      if (!next.some((_,a)=>next.some((_,b)=>possible(next,level.capacity,a,b)))) {
+        return {sound,toast:'Свободных ходов нет. Нажмите «Назад», чтобы отменить последний ход.'};
+      }
+      return {sound};
     }
     function load(state) {
       list = restart = false;
       hint = drop = null;
-      notice = '';
       normalize(state);
     }
     return { normalize:load, progress, view, act };

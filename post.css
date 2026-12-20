@@ -1,35 +1,24 @@
 /* Стол для разбора цветочных открыток. */
-#dialog[data-panel=post] { width: min(34em,94vw); font-size: clamp(12px,min(3.55vw,1.9dvh),19px) }
-.post-game, .post-sent { display: grid; gap: .85em; text-align: center }
-.post-tally { display: flex; align-items: center; justify-content: space-between; font-size: 1.17em }
-.post-tally b {
-  color: #136857;
-  background: #d3f0cb;
-  border: .1em solid #7bbb77;
-  border-radius: 2em;
-  padding: .18em .74em;
-  font-size: .92em;
+@media (orientation:portrait), (width < 520px) {
+  #dialog[data-mini=post] {
+    --mini-height:min(var(--limit),calc(88px + (var(--mini-width) - 22px) / var(--deck-ratio) + var(--extra)));
+  }
 }
-#post-hint {
-  display: grid;
-  place-items: center;
-  min-height: 2.64em;
-  padding-inline: .5em;
-  text-wrap: balance;
-  margin-top: .54em;
+@media (orientation:landscape) and (min-width:520px) {
+  #dialog[data-mini=post] {
+    --mini-width:min(94vw,calc(var(--safe-w) - 22px),calc(126px + var(--extra) / 2 + min(446px,(var(--mini-height) - 19px) * var(--deck-ratio) * 1.08)));
+  }
 }
 .post-deck {
+  grid-area:body;
   display: grid;
   grid-template-columns: repeat(var(--columns),minmax(0,1fr));
-  gap: .65em .54em;
-  width: 100%;
-  margin: 0 auto;
-  padding: .2em;
+  grid-template-rows: repeat(var(--rows),minmax(0,1fr));
+  gap:clamp(6px,2.35cqmin,11px) clamp(5px,1.7cqmin,9px);
+  padding:4px 2px 3px;
 }
 .post-card {
-  aspect-ratio: 1;
-  max-height: max(42px,calc((100dvh - 26em) / var(--rows)));
-  width: 100%;
+  min-height:0;
   position: relative;
   display: grid;
   place-items: center;
@@ -48,7 +37,7 @@
 }
 .post-card img {
   position: absolute;
-  width: 65%; height: 65%;
+  width: 74%; height: 74%;
   filter: drop-shadow(0 .15em .13em #541c1270);
 }
 .post-card.face {
@@ -90,13 +79,13 @@
   100% { transform: scale(1) }
 }
 @media (hover:hover) {
-  .post-card:enabled:hover { transform: translateY(-.1em); filter: brightness(1.07) }
+  .post-card:enabled:hover { filter: brightness(1.07) }
 }
-.post-prize { display: grid; justify-items: center; gap: .34em; font-size: 1em; padding: .62em }
+#dialog[data-panel=post]:not([data-mini]) { width:min(34em,94vw); font-size:clamp(12px,min(3.55vw,1.9dvh),19px) }
+.post-prize { display: grid; justify-items: center; gap: .34em; padding: .62em }
 .post-prize .row { font-size: 1.04em }
 .post-seed { color: #3c741e; font-weight: 950; display:flex; align-items:center; gap: .45em }
-.post-seed img { height: 2.65em; width: 2.65em }
-.post-sent { justify-items: center; align-items: center; gap: .92em }
+.post-sent { display:grid; text-align:center; justify-items:center; align-items:center; gap:.92em }
 .post-sent .post-prize { width: 100% }
 .post-sent h2 { color: #167465; font-size: 1.63em; margin-bottom: .18em }
 .post-bouquet { display:flex; justify-content:center; width: 100%; padding-top: .25em }
@@ -112,7 +101,7 @@
 .post-links { display: flex; justify-content: center; gap: 1.15em }
 .post-links button {
   display: flex; align-items: center; justify-content:center; gap: .48em;
-  min-height: 2.8em;
+  min-height:max(44px,2.8em);
   font-weight: 950;
   color: #884516;
   text-decoration:underline;
@@ -120,29 +109,20 @@
 }
 .post-links img { width: 2em; height: 2em }
 @media (max-width: 760px) {
-  #dialog[data-panel=post] h1 { font-size: 1.45em }
-  .post-game { gap: .66em }
-  #post-hint { min-height: 3.96em }
-  .post-deck { gap: .55em .42em }
   .post-prize .row { font-size: .97em }
 }
 @media (max-height: 560px) and (orientation: portrait) {
   .post-sent { gap: .52em }
   .post-bouquet img { height: 14dvh }
-  .post-game { gap:.54em }
   .post-prize { padding:.36em }
   #dialog[data-panel=post] #content { padding-block: .4em .95em }
 }
 @media (max-height: 560px) and (orientation: landscape) {
-  #dialog[data-panel=post] { width: min(44em,94vw) }
+  #dialog[data-panel=post]:not([data-mini]) { width: min(46em,94vw) }
   #dialog[data-panel=post] #content { padding: .4em .95em 1.1em }
-  .post-game, .post-sent { grid-template-columns: 39% 1fr; align-items:center; gap: .54em .95em }
-  .post-game .post-deck { grid-column: 2; grid-row: 1/3; gap: .5em }
-  .post-card { max-height: min(14dvh,5.4em) }
-  .post-tally { font-size: 1em }
+  .post-sent { grid-template-columns:39% 1fr; align-items:center; gap:.54em .95em }
   .post-prize .row { flex-wrap:wrap; gap:.3em }
   .post-prize { padding:.28em; font-size:.94em }
-  .post-seed img { height: 2em; width: 2em }
   .post-sent .post-bouquet { grid-area: 1/1 }
   .post-sent .post-prize { grid-area: 2/1/4/2 }
   .post-sent p.hint { display:none }

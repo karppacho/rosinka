@@ -6,6 +6,9 @@
   const STORAGE = 'rosinka.v1';
   const house = $('#house'), cat = $('#cat'), bug = $('#butterfly');
   const dialog = $('#dialog'), content = $('#content'), notice = $('#notice');
+  const miniInfo = $('#miniInfo'), miniTip = $('#miniTip');
+  const seenTips = new Set();
+  let mini;
   const menu = $('#sideMenu'), menuToggle = $('#menuToggle');
   const portrait = matchMedia('(orientation: portrait)');
   const shortcuts = new Map([...document.querySelectorAll('.rail [data-open]')].map(button=>[button.dataset.open,button]));
@@ -28,6 +31,7 @@
     const settings = JSON.parse(localStorage.getItem(STORAGE + '.options'));
     for (const key of Object.keys(prefs)) if (typeof settings?.[key] === 'boolean') prefs[key] = settings[key];
     seenBonus = settings?.seenBonus || '';
+    if (Array.isArray(settings?.seenTips)) settings.seenTips.forEach(id=>seenTips.add(id));
   } catch { onDisk = false; }
   let state = G.load(saved);
   let level = G.level(state).number;
@@ -79,10 +83,15 @@
     Sounds.set(prefs.sound, prefs.music);
     document.body.classList.toggle('still', !prefs.motion);
   }
+  function saveOptions() {
+    try {
+      localStorage.setItem(STORAGE + '.options', JSON.stringify({...prefs, seenBonus, seenTips:[...seenTips]}));
+    } catch { onDisk = false; }
+  }
   function save() {
     try {
       localStorage.setItem(STORAGE, G.save(state));
-      localStorage.setItem(STORAGE + '.options', JSON.stringify({...prefs, seenBonus}));
+      saveOptions();
     } catch { onDisk = false; }
   }
 
@@ -201,10 +210,14 @@
     const goal = G.chapters(state).find(item=>!item.claimed);
     const reward = goal && !goal.locked && good(goal);
     const side = G.welcome(state)[state.welcome];
-    const hint = $('#chapterHint');
+    const hint = $('#goalHint');
     $('#mailbox').classList.toggle('new', state.post.rounds===0);
     badge('journal',reward?'✓':'',true);
-    hint.hidden = state.guide!==5;
+    const choice = state.album.orders===1 && !state.post.rounds;
+    $('#chapterHint').hidden = state.guide!==5;
+    $('#zoom').hidden = state.guide!==5;
+    hint.hidden = choice;
+    for (const button of document.querySelectorAll('#chapterHint button:not(#goalHint)')) button.hidden=!choice;
     hint.dataset.open='journal';
     if (reward) {
       hint.innerHTML = `${img('gift')} Забрать награду за главу ${goal.number}`;
@@ -254,7 +267,7 @@
     countdown.hidden = !next;
     if (countdown.textContent!==next) countdown.textContent=next;
     button.dataset.wilted=wilted;
-    const label = ready ? 'Собрать всё' : wilted ? 'Оживить' : empty ? 'Посадить' : 'Найти пары';
+    const label = ready ? 'Собрать цветы' : wilted ? 'Оживить' : empty ? 'Посадить' : 'Найти пары';
     if (button.lastElementChild.textContent!==label) button.lastElementChild.textContent = label;
     button.title = ready ? `Готово к сбору: ${ready}` : wilted ? 'Полить увядшие цветы. Они оживут через минуту' :
       empty ? 'Выбрать семена' : 'Сыграть на почте, пока растут цветы';
@@ -275,18 +288,69 @@
     renderHud();
     renderPlants();
   }
+  function panelHeader(view) {
+    const first = mini?.type!==view.mini?.type;
+    mini = view.mini;
+    const heading = $('#heading');
+    dialog.dataset.panel = panel;
+    if (mini) {
+      dialog.dataset.mini = mini.type;
+      if (mini.type==='post') dialog.style.setProperty('--deck-ratio',mini.ratio);
+      dialog.setAttribute('aria-label',view.name);
+      dialog.removeAttribute('aria-labelledby');
+      heading.innerHTML = mini.title;
+      $('#emblem').innerHTML = mini.type==='recipe'
+        ? '<button data-action="allGifts" data-id="0" aria-label="Все подарки">‹</button>' : img(view.icon);
+      $('#miniCount').innerHTML = mini.count;
+      if (first) {
+        miniTip.hidden = !mini.tip || seenTips.has(mini.type);
+        if (!miniTip.hidden) {
+          seenTips.add(mini.type);
+          saveOptions();
+        }
+      }
+      if (!mini.tip) miniTip.hidden = true;
+      if (!miniTip.hidden) miniTip.innerHTML = mini.tip;
+    } else {
+      delete dialog.dataset.mini;
+      dialog.setAttribute('aria-labelledby','heading');
+      dialog.removeAttribute('aria-label');
+      heading.textContent = view.name;
+      $('#emblem').innerHTML = img(view.icon);
+      miniTip.hidden = true;
+    }
+  }
+  function showInfo(letter) {
+    notice.hidden = true;
+    miniInfo.dataset.source = letter ? 'miniLetter' : 'miniHelp';
+    $('#infoTitle').textContent = letter ? 'Письмо' : 'Правила и награды';
+    $('#infoBody').innerHTML = letter ? mini.letter : mini.help;
+    miniInfo.showModal();
+    $('#infoBody').scrollTop = 0;
+  }
+  // Пока письмо открыто, созревание урожая может заменить кнопку конверта.
+  miniInfo.addEventListener('close',()=>{
+    if (dialog.open && !miniInfo.open) {
+      dialog.querySelector(`[data-action="${miniInfo.dataset.source}"]`)?.focus({preventScroll:true});
+    }
+  });
   function refreshPanel(keepScroll = false) {
     const scroll = keepScroll ? content.scrollTop : 0;
+    const focus = dialog.querySelector('button:focus-visible');
     const view = panel==='puzzle' ? puzzle.view(state) : panel==='workshop' ? workshop.view(state) :
       panel==='drops' ? workshop.dropView(state) :
       panel==='post' ? post.view(state) : panel==='parlor' ? manor.parlor() : panel==='display' ? manor.display(state,options.place) :
       views.get(panel,state,options,prefs,onDisk);
-    $('#heading').textContent = view.name;
-    $('#emblem').innerHTML = img(view.icon);
-    dialog.dataset.panel = panel;
+    panelHeader(view);
     content.innerHTML = view.html;
     content.scrollTop = scroll;
     views.updateClock(content);
+    if ((panel==='workshop' || panel==='zoom') && focus && !focus.isConnected) {
+      const {action,id,open,p} = focus.dataset;
+      const same = [...dialog.querySelectorAll('button:enabled')].find(btn=>
+        btn.dataset.action===action && btn.dataset.id===id && btn.dataset.open===open && btn.dataset.p===p);
+      (same || content.querySelector('.gift-parts [aria-pressed=true],.souvenir,.floor-window:enabled,.floor-tabs [aria-pressed=true]'))?.focus({preventScroll:true});
+    }
     if (panel==='guests' && state.guide===1) content.querySelector('[data-action="deliver"]')?.classList.add('guided');
     if (panel==='guests' && state.guide===2) content.querySelector('[data-action="order"]')?.classList.add('guided');
     if (panel==='plant' && state.guide===2) content.querySelector('[data-id="mix"]')?.classList.add('guided');
@@ -305,7 +369,9 @@
     content.querySelector(target)?.scrollIntoView({block:'nearest'});
   }
   function close() {
+    if (miniInfo.open) miniInfo.close();
     dialog.close();
+    mini = undefined;
     panel = '';
     options = {};
   }
@@ -359,9 +425,10 @@
       else toast('Сейчас нечего поливать. Посадите цветы или дерево');
       return;
     }
+    const learning = state.guide===3;
     changed('water',stay);
     watered.forEach(splash);
-    toast(img('water')+(reviving?' Через минуту увядшие цветы снова распустятся':' Полив сократил оставшееся время вдвое'));
+    if (!learning) toast(img('water')+(reviving?' Через минуту увядшие цветы снова распустятся':' Полив сократил оставшееся время вдвое'));
   }
   function plantMany(slots, ids) {
     let n=0;
@@ -371,16 +438,20 @@
       bounce(slot(f,p));
     });
     if (!n) return;
-    close();
+    const zoom = panel==='plant' && options.zoom;
+    if (zoom) open('zoom',{f:options.f});
+    else close();
     changed('plant');
-    toast(`${img('seeds')} Посажено ${n} · Полейте для быстрого роста`);
+    if (state.guide===3) notice.hidden = true;
+    else toast(`${img('seeds')} Посажено ${n} · Полейте для быстрого роста`);
   }
   function clickPot(f,p) {
     const pot = state.floors[f].pots[p];
-    if (!pot) { open('plant',{f,p,mode:'one'}); return; }
+    const zoom = panel==='zoom';
+    if (!pot) { open('plant',{f,p,mode:'one',zoom}); return; }
     const stage=G.flowerStage(pot);
-    if (stage==='ready') { harvest([{f,p,pot}]); return; }
-    if (stage==='wilted' || !pot.watered) water([{f,p,pot}]);
+    if (stage==='ready') { harvest([{f,p,pot}],zoom); return; }
+    if (stage==='wilted' || !pot.watered) water([{f,p,pot}],false,zoom);
     else open('flower',{f,p});
   }
   function seedPicker() {
@@ -486,6 +557,8 @@
       bounce(bug);
     }
     if (dialog.open) {
+      if (panel==='zoom' && [...content.querySelectorAll('.floor-window')].some((button,p)=>
+        button.dataset.phase!==G.flowerStage(state.floors[options.f].pots[p]))) refreshPanel(true);
       if (panel==='flower' && content.querySelector('[data-phase]').dataset.phase!==G.flowerStage(state.floors[options.f].pots[options.p])) refreshPanel(true);
       views.updateClock(content);
       if ((panel==='workshop' || panel==='drops') &&
@@ -550,6 +623,9 @@
       return;
     }
     switch(action) {
+      case 'miniHelp': showInfo(false); break;
+      case 'miniLetter': showInfo(true); break;
+      case 'closeInfo': miniInfo.close(); break;
       case 'allGifts':
       case 'giftJob':
         state.workshop.focus=action==='allGifts'?null:i;
@@ -692,6 +768,8 @@
         }
         break;
       case 'pot': clickPot(+f,+p); break;
+      case 'zoom': open('zoom',{f:id==null?state.floors.length-1:i}); break;
+      case 'care': clickPot(options.f,+p); break;
       case 'tend': {
         const {f,p}=options;
         close();
@@ -785,6 +863,7 @@
     }
   }
   document.addEventListener('click',event=>{
+    if (event.target===miniInfo) { miniInfo.close(); return; }
     if (event.target===menu) { menu.close(); return; }
     if (event.target===dialog) { close(); return; }
     const button = event.target.closest('button');

@@ -63,23 +63,26 @@ dialog h1:focus, .close:focus { outline:none }
 #guideSpot.shortcut { border-radius:30% }
 #guideSpot.shortcut::before { inset:50% auto auto calc(100% + 13px); rotate:90deg; translate:0 -50% }
 #guide {
-  top:44%; left:50%; translate:-50% -50%; z-index:7; gap:.55em;
-  width:min(47vw,26em); max-width:none; font-size:clamp(14px,2.15dvh,21px);
+  z-index:7; gap:.35em;
+  width:min(38vw,26em); max-width:none; font-size:clamp(13px,1.9dvh,20px);
   border:.23em solid #c06b21; border-radius:1.55em;
   box-shadow:inset 0 0 0 .2em #ffcd70,0 0 0 .13em #fff2a1,0 .48em 1.4em #1c120995;
 }
-#guide > img { width:4.8em; margin-left:-.6em; filter:drop-shadow(0 .24em .2em #7a400c64) }
-#guide #lesson { padding:1em .25em 1em 0; line-height:1.23; text-wrap:pretty }
-#guide #lesson b { margin-bottom:.24em; font-size:1.16em }
+#guide > img { width:3.75em; margin-left:-.4em; filter:drop-shadow(0 .24em .2em #7a400c64) }
+#guide #lesson { padding:.55em 0; line-height:1.2; text-wrap:pretty }
+#guide #lesson b { margin-bottom:.14em; font-size:1.1em }
 #lesson small { display:inline-block; font-size:.72em; background:#007f70; padding:.2em .56em; color:white; border-radius:2em; white-space:nowrap; vertical-align:middle }
-#guide [data-action=skipGuide] { padding:.35em; min-width:40px; margin-right:.14em }
+#guide [data-action=skipGuide] { padding:.2em; min-width:44px; margin-right:.1em }
 #content .guided {
   outline:3px solid #ffad00; outline-offset:3px;
   filter:drop-shadow(0 0 6px #ffc107); scroll-margin-block:14px;
 }
 .order:has(.guided),.packet:has(.guided) { border-color:#ffa014; background:#fff2b5 }
+footer .action { min-height:44px }
+footer #harvest { width:19.8em }
+footer #harvest[data-mode=harvest] span { font-size:1.62em }
 @media (orientation:portrait) {
-  #game { --tools-top:max(14.2dvh,calc(env(safe-area-inset-top) + 10dvh)) }
+  #game { --tools-top:max(14.2dvh,calc(env(safe-area-inset-top) + 6 * var(--unit) + 5.4dvh)) }
   header { top:max(2dvh,env(safe-area-inset-top)) }
   #menuToggle { display:grid }
   .rail.right { display:none }
@@ -88,19 +91,28 @@ dialog h1:focus, .close:focus { outline:none }
     font-size:min(2.62vw,1.48dvh,16px);
   }
   .rail.left button { font-size:.92em; min-width:44px }
-  #guide { width:min(89vw,26em); font-size:clamp(14px,3.8vw,20px); top:48% }
-  #guideSpot.shortcut::before { inset:calc(100% + 12px) auto auto 50%; translate:-50% 0; rotate:180deg }
+  #guide { width:min(89vw,26em); font-size:clamp(12px,min(3.8vw,2.3dvh),20px); top:calc(var(--tools-top) + 8.5dvh) }
+  #guideSpot.shortcut::before {
+    inset:calc(100% + 10px) auto auto 50%; translate:-50% 0; width:3.2dvh; height:2dvh;
+    clip-path:polygon(0 100%,50% 0,100% 100%); animation:none;
+  }
   #chapterHint { top:calc(var(--tools-top) + 7.4dvh); max-width:90vw; width:max-content }
-  #scene, #scene:has(#floor-2) { inset:calc(var(--tools-top) + 15dvh) 1.5% 30% }
-  #scene .orchard { width:min(28cqw,14dvh); bottom:-13dvh }
-  #scene .orchard[data-stage=plot] { width:min(23cqw,11dvh); bottom:-12dvh }
+  #scene, #scene:has(#floor-2) {
+    inset:calc(var(--tools-top) + 15dvh) 1.5% 30%;
+    /* Внизу оставляем место кнопкам, подписи участка и полосе жестов. */
+    --lawn:min(13dvh,30dvh - 66px - env(safe-area-inset-bottom));
+  }
+  #scene .orchard { width:min(28cqw,var(--lawn) + 1dvh); bottom:calc(-1 * var(--lawn)) }
+  #scene .orchard[data-stage=plot] { width:min(23cqw,11dvh); bottom:calc(-1 * min(12dvh,var(--lawn))) }
   #tree-0 { right:70% }
   #tree-1 { left:70% }
   .treeLabel { font-size:clamp(11px,3.3vw,17px) }
-  #house #cat { width:min(17cqw,8.5dvh); right:min(31%,calc(50% - 36px)); bottom:-10.5dvh }
-  #mailbox { width:min(15cqw,8.2dvh); left:min(32%,calc(50% - 36px)); bottom:-10.5dvh }
+  #house #cat { width:max(44px,min(17vw,8.5dvh)); left:calc(50% + 1.5vw); right:auto; bottom:-10.5dvh }
+  #mailbox { width:max(44px,min(15vw,8.2dvh)); right:calc(50% + 1.5vw); left:auto; bottom:-10.5dvh }
   #mailbox span { font-size:clamp(10px,2.9cqw,14px); bottom:-.65em }
   footer { bottom:max(4.2dvh,calc(env(safe-area-inset-bottom) + 10px)) }
+  footer #harvest { width:17.1em }
+  footer #harvest[data-mode=harvest] span { white-space:normal; font-size:1.78em; max-width:6em }
   #butterfly { top:30%; left:5% }
 }
 @media (min-aspect-ratio:17/10) and (max-height:520px), (min-aspect-ratio:2/1) {
@@ -118,18 +130,23 @@ dialog h1:focus, .close:focus { outline:none }
   #tree-0 { right:92% }
   #tree-1 { left:92% }
   footer { font-size:min(1.22vw,2.6dvh,20px) }
-  #butterfly { left:24%; top:26% }
+  #butterfly { left:22%; top:26% }
 }
 @media (orientation:landscape) and (max-height:520px) {
-  #guide { font-size:clamp(12px,3.8dvh,16px); top:43% }
+  #guide {
+    font-size:clamp(12px,min(2vw,3.5dvh),16px); left:46%; top:max(2dvh,env(safe-area-inset-top));
+    max-width:calc((100vw - 2 * var(--edge)) * .37);
+  }
+  #guide > img { display:none }
+  #guide #lesson { padding:.4em 0 .4em .8em }
   #chapterHint { top:3dvh; font-size:min(1.43vw,3.85dvh); left:46%; max-width:33vw }
   #scene { inset-block:17% max(21dvh,calc(18dvh + env(safe-area-inset-bottom))) }
   footer { bottom:max(3dvh,env(safe-area-inset-bottom)); gap:2.1em; font-size:min(1.35vw,2.75dvh) }
   footer .action { height:4.65em }
   footer #harvest { height:5.15em }
   #door span, #mailbox span { font-size:clamp(10px,3.2dvh,14px) }
-  #mailbox { min-width:36px; left:auto; right:calc(50% + max(34px,11dvh,10.5cqw)) }
-  #house #cat { min-width:36px; right:auto; left:calc(50% + max(31px,9dvh,10.5cqw)) }
+  #door span { padding-inline:.44em }
+  #mailbox span { padding-inline:.3em; pointer-events:none }
   #harvest:has(small:not([hidden])) { flex-direction:column-reverse; gap:.15em }
   #harvest small { position:static; translate:none; font-size:1.15em; line-height:1; padding:.13em .38em }
   .currency::before,footer .action::before { content:""; position:absolute; inset:-.6em 0 }
@@ -147,10 +164,24 @@ dialog h1:focus, .close:focus { outline:none }
   .rail.left,.rail.right { font-size:min(1.04vw,2.35dvh,(100vw - 2 * var(--edge)) / 93) }
   .rail button span { font-size:1.52em }
   .rail button[data-open=workshop] span { font-size:1.33em }
-  #scene { inset-inline:26% }
+  /* Между крайним кашпо и участком дерева оставляем полосу для почты и Рыжика.
+     Крайние кашпо заканчиваются в 41,7% ширины дома от середины фасада. */
+  #scene {
+    inset-inline:max(26vw,calc(21vw + var(--edge)));
+    --plot-offset:min(27.5vw,59dvh,33vw - var(--edge));
+  }
+  #house {
+    --porch-size:min(max(44px,12dvh),var(--plot-offset) - 43cqw);
+    --porch-offset:min(50cqw,var(--plot-offset) - var(--porch-size));
+  }
+  #mailbox { left:auto; right:calc(50% + var(--porch-offset)); bottom:0; width:var(--porch-size) }
+  #house #cat { right:auto; left:calc(50% + var(--porch-offset)); bottom:0; width:var(--porch-size) }
   #scene .orchard { width:min(20cqw,40cqh); bottom:2.5cqh }
-  #tree-0 { right:calc(50% + min(23vw,52dvh)) }
-  #tree-1 { left:calc(50% + min(23vw,52dvh)) }
+  #tree-0 { right:calc(50% + var(--plot-offset)) }
+  #tree-1 { left:calc(50% + var(--plot-offset)) }
+  .treeLabel { min-width:90%; padding-inline:.38em; font-size:clamp(10px,1.65vw,14px) }
+  #tree-0 .treeLabel { justify-self:end; margin-right:5% }
+  #tree-1 .treeLabel { justify-self:start; margin-left:5% }
   #butterfly { width:6em }
 }
 @media (min-aspect-ratio:17/10) and (max-aspect-ratio:12/5) and (max-height:520px) {

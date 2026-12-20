@@ -12,19 +12,24 @@
   <meta property="og:url" content="https://karppacho.github.io/rosinka/">
   <meta property="og:image" content="https://karppacho.github.io/rosinka/preview.jpg">
   <link rel="icon" href="assets/ui/home.webp">
-  <link rel="stylesheet" href="style.css?v=fc3ae5aa17">
-  <link rel="stylesheet" href="panels.css?v=e14ffb1077">
-  <link rel="stylesheet" href="manor.css?v=ea481b0621">
-  <link rel="stylesheet" href="post.css?v=66d0cb2556">
-  <link rel="stylesheet" href="puzzle.css?v=e3a110788b">
-  <link rel="stylesheet" href="workshop.css?v=238948fceb">
-  <link rel="stylesheet" href="garden-ui.css?v=b5d50f6cf4">
+  <link rel="stylesheet" href="style.css?v=230243ffa0">
+  <link rel="stylesheet" href="panels.css?v=0af3907104">
+  <link rel="stylesheet" href="manor.css?v=09a0c7b42a">
+  <link rel="stylesheet" href="post.css?v=dec4486304">
+  <link rel="stylesheet" href="puzzle.css?v=2f077a42d8">
+  <link rel="stylesheet" href="workshop.css?v=180eca8949">
+  <link rel="stylesheet" href="garden-ui.css?v=f246c86b1c">
 </head>
 <body>
   <main id="game" aria-label="Цветочная усадьба Росинка">
     <div id="petals" aria-hidden="true"></div>
     <div id="scene">
       <section id="house" aria-label="Этажи усадьбы"></section>
+      <button id="zoom" data-action="zoom" aria-label="Этажи крупным планом" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5"/><path d="M16 16l5 5M7 10h6M10 7v6"/>
+        </svg>Этажи
+      </button>
       <button id="tree-0" class="orchard" data-action="tree" data-id="0"></button>
       <button id="tree-1" class="orchard" data-action="tree" data-id="1"></button>
       <button id="cat" data-action="pet" aria-label="Погладить котёнка Рыжика" title="Погладить Рыжика">
@@ -67,7 +72,11 @@
       <button id="lesson" data-action="guide" aria-live="polite"></button>
       <button data-action="skipGuide" title="Пропустить обучение" aria-label="Пропустить обучение">×</button>
     </aside>
-    <button id="chapterHint" data-open="journal" hidden></button>
+    <div id="chapterHint" hidden>
+      <button id="goalHint" data-open="journal"></button>
+      <button data-open="post" hidden><img src="assets/ui/mailbox.webp" alt=""><span>Почта<b>За космеей</b></span></button>
+      <button data-open="guests" hidden><img src="assets/ui/guests.webp" alt=""><span>Глава 1<b>Второй заказ</b></span></button>
+    </div>
     <nav class="rail right" aria-label="Коллекции усадьбы">
       <button data-open="workshop"><img src="assets/ui/craft-basket.webp" alt=""><b hidden></b><span>Мастерская</span></button>
       <button data-open="decor"><img src="assets/ui/decor.webp" alt=""><span>Декор</span></button>
@@ -102,8 +111,25 @@
   </dialog>
   <dialog id="dialog" aria-labelledby="heading">
     <div class="pane">
-      <div class="panel-top"><span id="emblem"></span><h1 id="heading" tabindex="-1" autofocus></h1><button data-action="close" class="close" aria-label="Закрыть"></button></div>
+      <div class="panel-top">
+        <div class="panel-title"><span id="emblem"></span><h1 id="heading" tabindex="-1" autofocus></h1></div>
+        <div id="miniCount" aria-live="polite"></div>
+        <div class="panel-buttons">
+          <button data-action="miniHelp" aria-label="Правила и награды" aria-haspopup="dialog">?</button>
+          <button data-action="close" class="close" aria-label="Закрыть"></button>
+        </div>
+      </div>
+      <div id="miniTip" role="status" hidden></div>
       <div id="content"></div>
+    </div>
+  </dialog>
+  <dialog id="miniInfo" aria-labelledby="infoTitle">
+    <div class="pane">
+      <div class="panel-top">
+        <h1 id="infoTitle"></h1>
+        <button data-action="closeInfo" class="close" aria-label="Вернуться к игре" autofocus></button>
+      </div>
+      <div id="infoBody"></div>
     </div>
   </dialog>
   <div id="effects" aria-hidden="true"></div>
@@ -111,11 +137,11 @@
   <noscript>Для игры включите JavaScript в браузере.</noscript>
   <script src="engine.js?v=73933f51b7"></script>
   <script src="sound.js?v=3cefb4edff"></script>
-  <script src="panels.js?v=c21e3db379"></script>
-  <script src="manor.js?v=82904028ee"></script>
-  <script src="post.js?v=f736453d53"></script>
-  <script src="puzzle.js?v=8cad0f5760"></script>
-  <script src="workshop.js?v=b56391e322"></script>
-  <script src="game.js?v=949e2e1c75"></script>
+  <script src="panels.js?v=8547139671"></script>
+  <script src="manor.js?v=4f3fb0afed"></script>
+  <script src="post.js?v=381014e6a8"></script>
+  <script src="puzzle.js?v=994df2db1a"></script>
+  <script src="workshop.js?v=841cda5415"></script>
+  <script src="game.js?v=685ad8d17a"></script>
 </body>
 </html>

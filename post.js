@@ -26,28 +26,27 @@ window.makePost = function makePost({G, img, plantImg}) {
   function board(post, round, prize) {
     const pairs = post.deck.length/2;
     const columns = pairs===3 ? 3 : 4;
-    const instruction = post.open.length===2 ? 'Цветы разные. Выберите любую открытку для новой попытки.' :
-      post.open.length===1 ? 'Найдите вторую открытку с такими же цветами.' :
-      post.found.length ? 'Пара найдена! У каких ещё открыток совпадают цветы?' :
-      'Помогите Розе разобрать почту. Открывайте по две карточки и ищите одинаковые цветы.';
-    return `<section class="post-game">
-      <div class="post-info">
-        <div class="post-tally">
-          <strong>Раунд ${round}</strong>
-          <b>Пары ${post.found.length/2} / ${pairs}</b>
-        </div>
-        <p id="post-hint" role="status">${instruction}</p>
-      </div>
-      <div class="post-deck" style="--columns:${columns};--rows:${Math.ceil(post.deck.length/columns)}" role="group" aria-describedby="post-hint"
+    const rows = Math.ceil(post.deck.length/columns);
+    const instruction = post.open.length===2 ? 'Разные цветы. Откройте следующую.' :
+      post.open.length===1 ? 'Найдите такую же открытку.' :
+      post.found.length ? 'Пара найдена! Ищите следующую.' : 'Открывайте одинаковые цветы парами.';
+    const seeds = prize.flower ? G.flowers[prize.flower].name : '';
+    return {
+      mini:{
+        type:'post', ratio:columns/rows,
+        title:`Раунд ${round}`, count:`<span>Пары</span> ${post.found.length/2} / ${pairs}`,
+        tip:`<span>${instruction}</span>${seeds?`<b class="amount">${img('seeds','Семена')}${seeds}</b>`:payment(prize)}`,
+        help:`<p>Откройте две открытки. Одинаковые цветы останутся на столе. Если они разные, просто откройте следующую открытку.</p>
+          <p>Найдите все пары. Время и число попыток не ограничены.</p>
+          <div class="row">За раунд ${payment(prize)}</div>
+          ${seeds?`<p>Роза пришлёт семена «${seeds}».</p>`:''}
+          <p>За каждый третий раунд вы получите ещё и каплю солнечной росы.</p>`
+      },
+      html:`<div class="post-deck" style="--columns:${columns};--rows:${rows}" role="group"
         aria-label="Открытки, найдено пар ${post.found.length/2} из ${pairs}">
         ${post.deck.map((id,i)=>card(post,id,i)).join('')}
-      </div>
-      <div class="post-prize tile">
-        <div class="row"><b>За раунд</b>${payment(prize)}</div>
-        ${round%3===0?'<p class="hint">И капля росы для мгновенного сбора</p>':''}
-        ${prize.flower ? `<div class="post-seed"><img src="${plantImg(prize.flower)}" alt=""><span>Новые семена · ${G.flowers[prize.flower].name}</span></div>` : ''}
-      </div>
-    </section>`;
+      </div>`
+    };
   }
 
   function complete(post, round, prize) {
@@ -62,6 +61,7 @@ window.makePost = function makePost({G, img, plantImg}) {
       </div>
       <div class="post-prize tile">
         <div class="row"><b>Получено</b>${payment(prize)}</div>
+        ${round%3===0?'<p>И капля солнечной росы</p>':''}
         ${prize.flower ? `<p class="post-seed">Роза прислала семена «${G.flowers[prize.flower].name}». Их уже можно посадить в саду.</p>` : ''}
       </div>
       <button class="action big" data-action="post-next"><span>Следующий раунд</span></button>
@@ -76,10 +76,10 @@ window.makePost = function makePost({G, img, plantImg}) {
   function view(state) {
     const post = state.post;
     const round = post.rounds + (post.done ? 0 : 1);
-    const draw = post.done ? complete : board;
-    const html = draw(post,round,G.postReward(round));
+    const prize = G.postReward(round);
+    const view = post.done ? {html:complete(post,round,prize)} : board(post,round,prize);
     turn = null;
-    return {name:'Цветочная почта', icon:'mailbox', html};
+    return {name:'Цветочная почта', icon:'mailbox', ...view};
   }
 
   function act(button, state) {
